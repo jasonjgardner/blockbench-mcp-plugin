@@ -87,6 +87,17 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python test dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/skill-test-python"
+          "$RUNNER_TEMP/skill-test-python/bin/python" -m pip install numpy==2.2.6 Pillow==13.0.0
+          echo "PYTHON=$RUNNER_TEMP/skill-test-python/bin/python" >> "$GITHUB_ENV"
+
       - name: Run regression tests
         run: bun test
 

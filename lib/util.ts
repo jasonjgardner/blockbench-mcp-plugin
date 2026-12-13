@@ -1,4 +1,4 @@
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { ACTIVE_VIEW_ID } from "@/lib/constants";
 import { renderViewToDataUrl, resolveView } from "@/lib/views";
 

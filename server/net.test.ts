@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import net, { type AddressInfo } from "node:net";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { z } from "zod";
 import { createTool, removeTool } from "@/lib/factories";
 import { DEFAULT_MAX_SESSIONS, sessionManager, type ISessionConfig } from "@/lib/sessions";
@@ -243,6 +245,32 @@ describe("createNetServer request checks", () => {
 });
 
 describe("createNetServer connections", () => {
+  test("serves modern Skills discovery and validated tools without creating a legacy session", async () => {
+    createTool("modern_echo", {
+      description: "Protocol migration fixture.",
+      parameters: z.object({ label: z.string().min(1) }),
+      execute: async ({ label }, context) => {
+        context?.reportProgress({ progress: 1, total: 1 });
+        return `${label}:${context?.clientName}`;
+      },
+    });
+    const client = new Client({ name: "modern-net-test", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    try {
+      const [server] = await start("127.0.0.1");
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`)));
+      const skills = new SkillsClient(client);
+      expect((await skills.list()).skills).toHaveLength(15);
+      expect((await skills.read((await skills.get("skill://blockbench-use/SKILL.md")).skill)).verified).toBe(true);
+      const result = await client.callTool({ name: "modern_echo", arguments: { label: "hello" }, _meta: { progressToken: "modern-progress" } });
+      expect(result.content).toEqual([{ type: "text", text: "hello:modern-net-test" }]);
+      expect((await client.callTool({ name: "modern_echo", arguments: { label: "" } })).isError).toBe(true);
+      expect(sessions.size).toBe(0);
+    } finally {
+      await client.close();
+      removeTool("modern_echo");
+    }
+  });
+
   test("answers pipelined requests in order while an earlier one is still running", async () => {
     const tool = registerWaitingTool("net_test_wait_pipelined");
     try {
@@ -269,21 +297,21 @@ describe("createNetServer connections", () => {
 });
 
 describe("createNetServer pending calls", () => {
-  test("answers a cancelled call with -32800 and aborts the tool's signal", async () => {
+  test.each([7, 0])("answers cancelled call %i with -32800 and aborts the tool's signal", async (id) => {
     const tool = registerWaitingTool("net_test_cancel");
     try {
       const [server] = await start("127.0.0.1");
       const port = portOf(server);
       const sessionId = await initialize(port);
-      const call = request(port, mcpPost(port, sessionId), toolCall(7, "net_test_cancel"));
+      const call = request(port, mcpPost(port, sessionId), toolCall(id, "net_test_cancel"));
       await tool.started;
 
-      const cancel = await request(port, mcpPost(port, sessionId), cancellation({ requestId: 7, reason: "test" }));
+      const cancel = await request(port, mcpPost(port, sessionId), cancellation({ requestId: id, reason: "test" }));
       expect(cancel.status).toBe(202);
 
       const answered = await call;
       expect(answered.status).toBe(200);
-      expect(JSON.parse(answered.body)).toMatchObject({ id: 7, error: { code: -32800 } });
+      expect(JSON.parse(answered.body)).toMatchObject({ id, error: { code: -32800 } });
       expect(tool.signal?.aborted).toBe(true);
     } finally {
       removeTool("net_test_cancel");
@@ -291,7 +319,6 @@ describe("createNetServer pending calls", () => {
   });
 
   test.each([
-    ["requestId 0, which the SDK ignores", 0, { requestId: 0 }],
     ["a malformed reason, which the SDK rejects", 9, { requestId: 9, reason: 123 }],
   ])("a cancellation the SDK does not act on (%s) leaves the call to answer normally", async (_label, id, params) => {
     const tool = registerWaitingTool("net_test_not_cancelled");

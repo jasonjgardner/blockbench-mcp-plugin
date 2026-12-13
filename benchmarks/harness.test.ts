@@ -2,10 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { McpServer, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import type { CallToolResult, Tool, Transport } from "@modelcontextprotocol/server";
 import { Agent, BudgetFailure } from "./agent";
 import { measureModel, reviewTemplate } from "./assessment";
 import { type Model, matrix, sequential, suiteSchema } from "./config";
@@ -473,7 +471,7 @@ describe("trial lifecycle and evidence", () => {
         servers.push(server);
         server.registerTool(
           "get_project_info",
-          { inputSchema: {} },
+          {},
           async () => link,
         );
         await server.connect(transport as Transport);

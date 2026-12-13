@@ -6,7 +6,7 @@ import { STATUS_EXPERIMENTAL, STATUS_STABLE } from "@/lib/constants";
 import { getProjectFileResource } from "@/lib/projectResources";
 import { createEmbeddedExport } from "@/lib/tool-results";
 import { writeExportFile } from "@/lib/export-file";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { ToolCondition } from "@/server/tool-conditions";
 
 /** Options for listing registered codecs without requiring an open project. */

@@ -1,9 +1,8 @@
 ---
-agent: agent
+name: project-test-mcp-tool
 description: Test newly created MCP tools in the Blockbench MCP plugin.
-tools: ['search/codebase', 'web/fetch', 'read/problems', 'vscodeTasks/problems', 'execute/getTerminalOutput', 'execute/runInTerminal', 'read/terminalLastCommand', 'read/terminalSelection', 'search', 'read/terminalLastCommand', 'read/terminalSelection', 'search/usages', 'vscodeGeneral/usages', 'github/search_code', 'github/search_repositories', 'blockbench/*']
+disable-model-invocation: true
 ---
-
 # Project Overview
 
 This project is a Blockbench plugin which integrates with the Model Context Protocol (MCP) to allow AI models to interact with Blockbench through commands or directly execute JavaScript code in its context.

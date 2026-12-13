@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, expect, test } from "bun:test";
-import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/core";
 import type { ToolCondition } from "@/server/tool-conditions";
 import { isRecord, required } from "@/tests/helpers/assertions";
 import { useGlobals } from "@/tests/helpers/globals";

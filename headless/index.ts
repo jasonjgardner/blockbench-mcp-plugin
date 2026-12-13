@@ -15,7 +15,7 @@
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { UNKNOWN_AGENT } from "@/lib/ai-disclosure";
 import { VERSION } from "@/lib/constants";
 import { DEFAULT_DESKTOP_MCP_URL } from "./app/desktop";
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
   });
   const store = new ModelStore({ roots });
   const scratchDir = values.scratch ? resolve(values.scratch) : privateScratchDir();
-  const server = createHeadlessServer((mcp) => ({
+  serveStdio(() => createHeadlessServer((mcp) => ({
     store,
     renderer,
     scratchDir,
@@ -129,8 +129,7 @@ async function main(): Promise<void> {
       launcherDir: join(scratchDir, "web-app"),
     },
     desktop: { executable: values.blockbench, mcpUrl: values["blockbench-mcp-url"] ?? DEFAULT_DESKTOP_MCP_URL },
-  }));
-  await server.connect(new StdioServerTransport());
+  })));
   process.stderr.write(`${HEADLESS_SERVER_NAME} ${VERSION} ready. Roots: ${roots.join(", ")}. Renderer: ${cli ?? "built-in engine (installs its packages on first render)"}\n`);
 }
 

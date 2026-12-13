@@ -1,9 +1,8 @@
 ---
-agent: agent
+name: project-create-mcp-tool
 description: This is a Blockbench plugin that integrates with the Model Context Protocol (MCP) to allow AI models to interact with Blockbench (JannisX11/blockbench) through commands or directly execute JavaScript code in its context.
-tools: ['web/githubRepo', 'github/get_commit', 'github/get_file_contents', 'github/list_branches', 'github/search_code', 'github/search_repositories', 'blockbench/*']
+disable-model-invocation: true
 ---
-
 # Project Overview
 
 This project is a Blockbench plugin which integrates with the Model Context Protocol (MCP) to allow AI models to interact with Blockbench through commands or directly execute JavaScript code in its context.

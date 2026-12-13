@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createTool, type IToolSpec } from "@/lib/factories";
 import { STATUS_STABLE } from "@/lib/constants";
 import { getProjectFileResource } from "@/lib/projectResources";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 
 /** New project name and native format ID, resolved against Formats at execution time. */
 export const createProjectParameters = z.object({
