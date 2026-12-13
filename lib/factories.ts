@@ -1,13 +1,13 @@
 import { z } from "zod";
 import type { IMCPTool, IMCPPrompt, IMCPResource, StatusType } from "@/types";
 import { getServer } from "@/server/server";
-import { ResourceTemplate, type McpServer, type RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ListToolsRequestSchema, type CallToolResult, type GetPromptResult, type ServerRequest, type ServerNotification } from "@modelcontextprotocol/sdk/types.js";
-import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
+import { ResourceTemplate } from "@modelcontextprotocol/server";
+import type { McpServer, RegisteredTool, CallToolResult, GetPromptResult } from "@modelcontextprotocol/server";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { ToolCondition } from "@/server/tool-conditions";
 import { withResourceErrors } from "@/lib/resourceErrors";
 import { resolveAgentName, trackToolWrites } from "@/lib/ai-disclosure";
+import { standardSchema } from "@/lib/standard-schema";
 
 /**
  * MCP tool annotations advertised to clients. Hints are advisory metadata that
@@ -80,6 +80,8 @@ export interface IToolContext {
   reportProgress: (progress: { progress: number; total: number }) => void;
   /** MCP session issuing the call; resolves the client name credited by AI usage disclosure. */
   sessionId?: string;
+  /** Per-request client identity on MCP 2026-07-28 connections, which have no session. */
+  clientName?: string;
   /** Aborted when the client cancels the call; tools that wait (fetches, timers) should stop. */
   signal?: AbortSignal;
 }
@@ -136,21 +138,6 @@ function extractShape(schema: z.ZodType): Record<string, z.ZodType> {
 }
 
 /**
- * Keeps the full parser while making refined object schemas discoverable by the SDK.
- * SDK 1.x requires a public `shape` to publish an input JSON Schema for Zod 3
- * effects. Add it to a clone so refinements, transforms, and unknown-key handling
- * still run exactly once through the SDK's normal validation path.
- */
-function createInputSchema(schema: z.ZodType): z.ZodType {
-  const def = schema._def as { typeName?: string };
-  if (def.typeName !== "ZodEffects") return schema;
-
-  return Object.assign(schema.describe(schema.description ?? ""), {
-    shape: extractShape(schema),
-  });
-}
-
-/**
  * Creates a new MCP tool and registers it with the server using the official SDK.
  * @param name - The tool name suffix (will be prefixed with "blockbench_").
  * @param tool - The tool configuration.
@@ -184,7 +171,7 @@ export function createTool<T extends z.ZodType>(
     title: tool.annotations?.title ?? tool.description,
     description: tool.description,
     inputSchema: extractShape(tool.parameters),
-    parameterSchema: createInputSchema(tool.parameters),
+    parameterSchema: tool.parameters,
     annotations: tool.annotations,
     configuredEnabled: enabled,
     condition: tool.condition,
@@ -198,8 +185,8 @@ export function createTool<T extends z.ZodType>(
         // Calls from MCP sessions stamp the project they write to (see lib/ai-disclosure);
         // the plugin panel's own test dialog passes no session and is not AI usage.
         const run = () => tool.execute(args, context);
-        if (!context?.sessionId) return await run();
-        return await trackToolWrites(resolveAgentName(context.sessionId), run);
+        if (!context?.sessionId && !context?.clientName) return await run();
+        return await trackToolWrites(context.clientName ?? resolveAgentName(context.sessionId), run);
       } finally {
         refreshToolAvailability();
       }
@@ -290,7 +277,7 @@ function normalizePublishedSchema(value: unknown): unknown {
   };
 }
 
-function publishedInputSchema(schema: z.ZodType): Record<string, unknown> {
+function publishedInputSchema(schema: z.ZodType): Record<string, unknown> & { type: "object" } {
   // @ts-ignore zod-to-json-schema's recursive generic type is too deep for the full tool catalog.
   const jsonSchema = zodToJsonSchema(schema, {
     $refStrategy: "none",
@@ -300,6 +287,7 @@ function publishedInputSchema(schema: z.ZodType): Record<string, unknown> {
   });
   return {
     ...normalizePublishedSchema(jsonSchema) as Record<string, unknown>,
+    type: "object",
     $schema: "https://json-schema.org/draft/2020-12/schema",
   };
 }
@@ -307,7 +295,7 @@ function publishedInputSchema(schema: z.ZodType): Record<string, unknown> {
 function installSchemaPublishingHandler(server: McpServer): void {
   if (schemaPublishingServers.has(server)) return;
   schemaPublishingServers.add(server);
-  server.server.setRequestHandler(ListToolsRequestSchema, () => ({
+  server.server.setRequestHandler('tools/list', () => ({
     tools: Object.entries(toolDefinitions)
       .filter(([name]) => isToolAvailable(name))
       .map(([name, definition]) => ({
@@ -371,30 +359,26 @@ function registerToolOnServer(server: McpServer, name: string, definition: ITool
   }
   if (registrations.has(name)) return;
 
-  // SDK 1.x accepts full Zod 3 effects at runtime but its overload infers only
-  // object schemas. Keep the complete parser and narrow this one boundary.
-  const register = server.registerTool.bind(server) as unknown as (
-    toolName: string,
-    config: { title: string; description: string; inputSchema: z.ZodType; annotations?: IToolAnnotations },
-    callback: (args: Record<string, unknown>, extra: RequestHandlerExtra<ServerRequest, ServerNotification>) => Promise<CallToolResult>
-  ) => RegisteredTool;
-  const registration = register(name, {
+  const registration = server.registerTool(name, {
     title: definition.title,
     description: definition.description,
-    inputSchema: definition.parameterSchema,
+    inputSchema: standardSchema(definition.parameterSchema),
     annotations: definition.annotations,
   }, async (args, extra) => {
+    const clientInfo: unknown = Reflect.get(extra.mcpReq.envelope ?? {}, "io.modelcontextprotocol/clientInfo");
+    const clientName = isRecord(clientInfo) && typeof clientInfo.name === "string" ? clientInfo.name : undefined;
     const result = await definition.execute(args, {
       reportProgress: progress => {
-        const progressToken = extra._meta?.progressToken;
-        if (progressToken === undefined || extra.signal.aborted) return;
-        void extra.sendNotification({
+        const progressToken = extra.mcpReq._meta?.progressToken;
+        if (progressToken === undefined || extra.mcpReq.signal.aborted) return;
+        void extra.mcpReq.notify({
           method: "notifications/progress",
           params: { progressToken, ...progress },
         }).catch(error => console.error(`[MCP] Failed to report progress for tool "${name}":`, error));
       },
       sessionId: extra.sessionId,
-      signal: extra.signal,
+      clientName,
+      signal: extra.mcpReq.signal,
     });
     if (typeof result === "string") return { content: [{ type: "text", text: result }] };
     return result;
@@ -713,18 +697,12 @@ export function createPrompt<T extends z.ZodRawShape = Record<string, never>>(
 }
 
 function registerPromptOnServer(server: McpServer, promptDef: IPromptDefinition): void {
-  // Avoid recursive Zod 3/4 SDK inference at this Zod 3 registration boundary.
-  const register = server.registerPrompt.bind(server) as (
-    name: string,
-    config: { title: string; description: string; argsSchema?: z.ZodRawShape },
-    callback: IPromptDefinition["generate"]
-  ) => void;
-  register(
+  server.registerPrompt(
     promptDef.name,
     {
       title: promptDef.title,
       description: promptDef.description,
-      argsSchema: promptDef.argsSchema,
+      argsSchema: standardSchema(z.object(promptDef.argsSchema ?? {})),
     },
     promptDef.generate
   );

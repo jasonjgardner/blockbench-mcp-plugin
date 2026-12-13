@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as nodePath from "node:path";
 import { join } from "node:path";
-import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/core";
 import { useGlobals } from "@/tests/helpers/globals";
 import { loadToolDefinitions, type IToolFixture } from "@/tests/helpers/tool-fixture";
 import { createUndoHost } from "@/tests/helpers/undo-host";

@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { Client } from "@modelcontextprotocol/client";
+import type { CallToolResult } from "@modelcontextprotocol/client";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 
 /** Starts the real stdio server, with the OS temp directory pointed at `temp`. */
-async function startServer(root: string, temp: string): Promise<Client> {
-  const client = new Client({ name: "cli-test", version: "1.0.0" });
+async function startServer(root: string, temp: string, modern = false): Promise<Client> {
+  const client = new Client({ name: "cli-test", version: "1.0.0" }, modern ? { versionNegotiation: { mode: { pin: "2026-07-28" } } } : {});
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ["run", join(import.meta.dir, "index.ts"), "--root", root],
@@ -34,6 +35,22 @@ describe("headless CLI", () => {
     await rm(root, { recursive: true, force: true });
     await rm(temp, { recursive: true, force: true });
   });
+
+  test("modern stdio publishes verified skills and preserves per-request AI attribution", async () => {
+    const client = await startServer(root, temp, true);
+    try {
+      expect(client.getProtocolEra()).toBe("modern");
+      const skills = new SkillsClient(client);
+      expect((await skills.list()).skills).toHaveLength(15);
+      const entry = await skills.get("skill://blockbench-modeling/SKILL.md");
+      expect((await skills.read(entry.skill)).verified).toBe(true);
+      await client.callTool({ name: "bbmodel_create", arguments: { file: "modern.bbmodel" } });
+      const model: unknown = await Bun.file(join(root, "modern.bbmodel")).json();
+      expect(model).toMatchObject({ ai_used: true, ai_agents: "cli-test" });
+    } finally {
+      await client.close();
+    }
+  }, 30_000);
 
   test("the scratch folder is private and made only when something is written there", async () => {
     // Nothing is created up front, so a server that is stopped, even by a signal, leaves nothing behind.

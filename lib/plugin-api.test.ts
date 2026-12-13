@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { z } from "zod";
 import { createTool, getAllToolDefinitions, refreshToolAvailability, registerToolsOnServer, tools, TOOL_REGISTRY_CHANGED } from "@/lib/factories";
 import { getPluginApi, installPluginApi, removePluginTools, uninstallPluginApi } from "@/lib/plugin-api";
@@ -154,7 +152,7 @@ test("registerTool reaches the reference server and live sessions, and the dispo
   const reference = await connectClient("reference");
   const session = await connectClient("session");
   const notified = mock(() => {});
-  session.setNotificationHandler(ToolListChangedNotificationSchema, notified);
+  session.setNotificationHandler('notifications/tools/list_changed', notified);
 
   const dispose = greetingTool(api, "acme_greet", "acme");
   expect(await toolNames(reference)).toEqual(["acme_greet", "builtin"]);

@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import type { ProgressNotification } from "@modelcontextprotocol/client";
 import { z } from "zod";
-import { ProgressNotificationSchema, ToolListChangedNotificationSchema, type ProgressNotification } from "@modelcontextprotocol/sdk/types.js";
 import {
   createTool,
   createPrompt,
@@ -111,9 +110,9 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     const otherClient = await connectClient("session");
     const progress = mock((_notification: ProgressNotification) => {});
     const otherProgress = mock(() => {});
-    client.setNotificationHandler(ProgressNotificationSchema, progress);
+    client.setNotificationHandler('notifications/progress', progress);
     otherClient.setNotificationHandler(
-      ProgressNotificationSchema,
+      'notifications/progress',
       otherProgress,
     );
     const result = await client.callTool(
@@ -190,8 +189,8 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
       const second = await connectClient("session");
       const firstNotification = mock(() => {});
       const secondNotification = mock(() => {});
-      first.setNotificationHandler(ToolListChangedNotificationSchema, firstNotification);
-      second.setNotificationHandler(ToolListChangedNotificationSchema, secondNotification);
+      first.setNotificationHandler('notifications/tools/list_changed', firstNotification);
+      second.setNotificationHandler('notifications/tools/list_changed', secondNotification);
       expect((await first.listTools()).tools.map(tool => tool.name)).toEqual(["list_modes", "set_mode"]);
 
       const switched = await first.callTool({ name: "set_mode", arguments: { mode_id: "animate" } });
@@ -231,8 +230,8 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     const second = await connectClient("session");
     const firstNotification = mock(() => {});
     const secondNotification = mock(() => {});
-    first.setNotificationHandler(ToolListChangedNotificationSchema, firstNotification);
-    second.setNotificationHandler(ToolListChangedNotificationSchema, secondNotification);
+    first.setNotificationHandler('notifications/tools/list_changed', firstNotification);
+    second.setNotificationHandler('notifications/tools/list_changed', secondNotification);
     expect(first.getServerCapabilities()?.tools).toEqual({ listChanged: true });
     expect((await first.listTools()).tools).toEqual([]);
     expect((await second.listTools()).tools).toEqual([]);
@@ -255,8 +254,7 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     expect((await second.listTools()).tools).toEqual([]);
     expect(firstNotification).toHaveBeenCalledTimes(2);
     expect(secondNotification).toHaveBeenCalledTimes(2);
-    const result = await first.callTool({ name: "conditional_one", arguments: {} });
-    expect(result.isError).toBe(true);
+    await expect(first.callTool({ name: "conditional_one", arguments: {} })).rejects.toMatchObject({ code: -32602 });
   });
 
   test("rechecks conditions before execution even when a client has a stale enabled list", async () => {

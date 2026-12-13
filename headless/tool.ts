@@ -11,9 +11,9 @@
  * @module
  */
 
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { McpServer, CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { standardSchema } from "@/lib/standard-schema";
 import type { IDesktopOptions } from "./app/desktop";
 import type { IWebAppOptions } from "./app/web-link";
 import type { ModelStore } from "./document/store";
@@ -57,13 +57,6 @@ export interface IHeadlessToolSpec<S extends z.ZodRawShape> {
   execute(args: z.infer<z.ZodObject<S>>, context: IHeadlessContext): Promise<CallToolResult | object>;
 }
 
-/** The slice of `McpServer.registerTool` this module uses. */
-type RegisterTool = (
-  name: string,
-  config: { title: string; description: string; inputSchema: z.ZodRawShape; annotations: Record<string, unknown> },
-  callback: (args: unknown) => Promise<CallToolResult>,
-) => unknown;
-
 const isCallToolResult = (value: object): value is CallToolResult => "content" in value && Array.isArray((value as { content: unknown }).content);
 
 /** Readable text for a failed call: Zod issues by field path, otherwise the error message. */
@@ -88,20 +81,20 @@ export function defineTool<S extends z.ZodRawShape>(spec: IHeadlessToolSpec<S>):
     name: spec.name,
     readOnly: spec.readOnly,
     register(server, context) {
-      // The SDK's generic overloads recurse too deeply on large Zod shapes; narrow this one boundary.
-      const registerTool = server.registerTool.bind(server) as unknown as RegisterTool;
-      registerTool(
+      server.registerTool(
         spec.name,
         {
           title: spec.title,
           description: spec.description,
-          inputSchema: spec.parameters,
+          inputSchema: standardSchema(schema),
           annotations: { title: spec.title, readOnlyHint: spec.readOnly, destructiveHint: spec.destructive ?? false, openWorldHint: spec.openWorld ?? false },
         },
-        async (raw: unknown): Promise<CallToolResult> => {
+        async (args, request): Promise<CallToolResult> => {
           try {
-            const args = schema.parse(raw);
-            const result = await spec.execute(args, context);
+            const clientInfo: unknown = Reflect.get(request.mcpReq.envelope ?? {}, "io.modelcontextprotocol/clientInfo");
+            const clientName = typeof clientInfo === "object" && clientInfo !== null && "name" in clientInfo && typeof clientInfo.name === "string" ? clientInfo.name : undefined;
+            const scoped = clientName !== undefined ? { ...context, clientName: () => clientName } : context;
+            const result = await spec.execute(args, scoped);
             return isCallToolResult(result) ? result : jsonResult(result);
           } catch (error) {
             return { isError: true, content: [{ type: "text", text: errorMessage(error) }] };

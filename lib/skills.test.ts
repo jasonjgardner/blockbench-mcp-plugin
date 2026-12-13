@@ -1,0 +1,120 @@
+import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client, InMemoryTransport, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { createServer } from "@/server/server";
+import { createHeadlessServer } from "@/headless/server";
+import { ModelStore } from "@/headless/document/store";
+import { BbRenderer } from "@/headless/render/bb-render";
+
+const factories = {
+  desktop: () => createServer(),
+  headless: () => createHeadlessServer(() => ({
+    store: new ModelStore({ roots: [tmpdir()] }),
+    renderer: new BbRenderer({ node: "node", concurrency: 1, timeoutMs: 1000 }),
+    scratchDir: tmpdir(),
+    aiDisclosure: false,
+    clientName: () => "skills-test",
+    webApp: { enabled: false, baseUrl: "https://web.blockbench.net/", inlineMax: 8000, browserMax: 2_000_000, launcherDir: tmpdir() },
+    desktop: { mcpUrl: "http://127.0.0.1:9/bb-mcp" },
+  })),
+};
+
+describe.each(Object.entries(factories))("%s Skills extension", (_name, factory) => {
+  test("modern discovery, complete manifests and every file verify against the vendored snapshot", async () => {
+    const handler = createMcpHandler(factory);
+    const client = new Client({ name: "skills-test", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    const transport = new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), {
+      fetch: (url, init) => handler.fetch(new Request(url, init)),
+    });
+    try {
+      await client.connect(transport);
+      expect(client.getProtocolEra()).toBe("modern");
+      const skills = new SkillsClient(client);
+      expect(skills.supported).toBe(true);
+      expect(skills.directoryRead).toBe(true);
+      const listing = await skills.list();
+      expect(listing.skills).toHaveLength(15);
+      expect(listing.invalid).toEqual([]);
+      expect(listing).toMatchObject({ ttlMs: 300_000, cacheScope: "public" });
+      expect(listing.skills.some(entry => entry.uri === "skill://blockbench-plugins/SKILL.md")).toBe(true);
+      let fileCount = 0;
+      for (const entry of listing.skills) {
+        expect((await skills.get(entry.uri)).skill).toEqual(entry);
+        const resource = await skills.read(entry);
+        expect(resource.verified).toBe(true);
+        expect(resource.frontmatter).toEqual(entry.frontmatter);
+        if (entry.resources === "dynamic") throw new Error("Bundled skills must have complete manifests.");
+        expect(entry.resources.length).toBeLessThanOrEqual(512);
+        expect(entry.resources.reduce((sum, file) => sum + file.size, 0)).toBeLessThanOrEqual(16_777_216);
+        for (const file of entry.resources) {
+          expect(file.uri).not.toContain("__pycache__");
+          const read = await skills.read(entry, file.uri);
+          const path = file.uri.slice("skill://".length).split("/").map(decodeURIComponent);
+          const vendored = new Uint8Array(await Bun.file(join(import.meta.dir, "..", "skills", ...path)).arrayBuffer());
+          expect(read.bytes).toEqual(vendored);
+          expect(read.bytes.byteLength).toBe(file.size);
+          expect(`sha256:${createHash("sha256").update(read.bytes).digest("hex")}`).toBe(file.digest);
+          fileCount++;
+        }
+      }
+      expect(fileCount).toBe(73);
+      const legacyResources = await client.listResources();
+      expect(legacyResources.resources.filter(resource => resource.uri.startsWith("skill://"))).toHaveLength(15);
+    } finally {
+      await client.close();
+      await handler.close();
+    }
+  });
+
+  test("directory reads are shallow and invalid skill, file, directory and cursor requests fail", async () => {
+    const handler = createMcpHandler(factory);
+    const client = new Client({ name: "skills-test", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    try {
+      await client.connect(new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), {
+        fetch: (url, init) => handler.fetch(new Request(url, init)),
+      }));
+      const skills = new SkillsClient(client);
+      const root = await skills.readDirectory("skill://blockbench-albedo-to-pbr");
+      expect(root.resources).toEqual(expect.arrayContaining([
+        expect.objectContaining({ uri: "skill://blockbench-albedo-to-pbr/SKILL.md", mimeType: "text/markdown" }),
+        expect.objectContaining({ uri: "skill://blockbench-albedo-to-pbr/scripts", mimeType: "inode/directory" }),
+      ]));
+      expect(root.resources.some(resource => resource.uri.includes("/scripts/"))).toBe(false);
+      const shaders = await skills.readDirectory("skill://blockbench-albedo-to-pbr/scripts/shaders");
+      expect(shaders.resources.length).toBeGreaterThan(0);
+      expect(shaders.resources.every(resource => resource.mimeType !== "inode/directory")).toBe(true);
+      await expect(skills.get("skill://missing/SKILL.md")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.get("skill://blockbench-use/references/formats-and-delivery.md")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.readDirectory("skill://blockbench-use/SKILL.md")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.readDirectory("skill://missing")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.list({ cursor: "invalid" })).rejects.toMatchObject({ code: -32602 });
+      await expect(client.readResource({ uri: "skill://blockbench-use/no-such-file.md" })).rejects.toMatchObject({ code: -32602 });
+      await expect(client.readResource({ uri: "skill://blockbench-use/%2e%2e/package.json" })).rejects.toMatchObject({ code: -32602 });
+    } finally {
+      await client.close();
+      await handler.close();
+    }
+  });
+
+  test("legacy clients retain ordinary resource discovery and reads", async () => {
+    const server = factory();
+    const client = new Client({ name: "legacy-skills-test", version: "1" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(serverTransport);
+      await client.connect(clientTransport);
+      expect(client.getProtocolEra()).toBe("legacy");
+      const listing = await client.listResources();
+      expect(listing.resources).toContainEqual(expect.objectContaining({ uri: "skill://blockbench-use/SKILL.md" }));
+      const read = await client.readResource({ uri: "skill://blockbench-use/SKILL.md" });
+      expect(read.contents[0]).toMatchObject({ mimeType: "text/markdown", text: expect.stringContaining("name: blockbench-use") });
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  });
+});

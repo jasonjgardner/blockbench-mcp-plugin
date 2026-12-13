@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { sessionManager, type ISession } from "@/lib/sessions";
 import { resolveServerAddress } from "@/server/net-security";
 import statusBarCSS from "@/ui/statusBar.css";

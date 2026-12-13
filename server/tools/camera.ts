@@ -1,7 +1,7 @@
 /// <reference types="three" />
 /// <reference types="blockbench-types" />
 import { z } from "zod";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { createTool, type IToolSpec } from "@/lib/factories";
 import { captureScreenshot, captureAppScreenshot, imageContent } from "@/lib/util";
 import {
