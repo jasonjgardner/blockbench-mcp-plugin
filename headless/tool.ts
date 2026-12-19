@@ -86,7 +86,7 @@ export function defineTool<S extends z.ZodRawShape>(spec: IHeadlessToolSpec<S>):
         {
           title: spec.title,
           description: spec.description,
-          inputSchema: standardSchema(schema),
+          inputSchema: standardSchema(schema, true),
           annotations: { title: spec.title, readOnlyHint: spec.readOnly, destructiveHint: spec.destructive ?? false, openWorldHint: spec.openWorld ?? false },
         },
         async (args, request): Promise<CallToolResult> => {
