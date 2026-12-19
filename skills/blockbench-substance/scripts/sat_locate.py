@@ -8,7 +8,7 @@ whether the Painter Python API docs ship with the Painter install. Checks PATH
 first, then the default install folders of Substance 3D Designer (which bundles
 sbsrender, sbscooker, sbsupdater and substance3d_baker), the standalone
 Substance Automation Toolkit (which adds sbsmutator and the pysbs Python API)
-and Substance 3D Painter. Extra ``--root`` folders are searched first.
+and Substance 3D Painter. Extra ``--root`` folders are searched before default folders.
 
 Never run ``Adobe Substance 3D Painter --help``: Painter ignores it and opens
 the full application.
@@ -62,16 +62,20 @@ def default_roots() -> list[Path]:
 
 
 def find_tool(name: str, roots: list[Path]) -> Path | None:
+    on_path = shutil.which(name)
+    if on_path:
+        return Path(on_path)
     exe = f"{name}.exe" if platform.system() == "Windows" else name
     hits = [r / exe for r in roots if (r / exe).is_file()]
-    if hits:
-        return hits[0]
-    on_path = shutil.which(name)
-    return Path(on_path) if on_path else None
+    return hits[0] if hits else None
 
 
 def find_painter(roots: list[Path]) -> Path | None:
     names = PAINTER_NAMES.get(platform.system(), [])
+    for name in names:
+        on_path = shutil.which(Path(name).name)
+        if on_path:
+            return Path(on_path)
     hits = [r / n for r in roots for n in names if (r / n).exists()]
     return hits[0] if hits else None
 

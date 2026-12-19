@@ -5,7 +5,7 @@ description: "Load before Blockbench MCP calls that create, modify, or export co
 
 # Blockbench Use
 
-Load this skill before creating, modifying, or exporting Blockbench content. For capability questions, use [MCP overview](../blockbench-mcp-overview/SKILL.md); plugin development uses [blockbench-plugins](../blockbench-development/SKILL.md).
+Load this skill before creating, modifying, or exporting Blockbench content. For capability questions, use [MCP overview](../blockbench-mcp-overview/SKILL.md); plugin development uses [blockbench-plugins](../blockbench-plugins/SKILL.md).
 
 ## Discover and Route
 
