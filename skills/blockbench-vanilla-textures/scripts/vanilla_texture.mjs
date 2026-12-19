@@ -120,15 +120,54 @@ function resolveSpec(spec, indexes) {
   return { spec, kind: "path", atlas_keys: { [rest]: { path: stripTextures(rest), variants: 1 } } };
 }
 
+function validateTexturePath(relative) {
+  if (!relative || !/^[a-zA-Z0-9_./-]+$/.test(relative) || path.posix.isAbsolute(relative) ||
+      path.win32.isAbsolute(relative) || relative.split("/").includes("..")) {
+    throw new Error(`Invalid texture path: ${relative}`);
+  }
+}
+
+function writeTextureFile(relative, bytes) {
+  validateTexturePath(relative);
+  const root = path.resolve(outDir);
+  const file = path.resolve(root, relative);
+  const destination = path.relative(root, file);
+  if (!destination || destination.startsWith(`..${path.sep}`) || destination === ".." || path.isAbsolute(destination)) {
+    throw new Error(`Texture path escapes output directory: ${relative}`);
+  }
+  fs.mkdirSync(root, { recursive: true });
+  const realRoot = fs.realpathSync(root);
+  let directory = root;
+  for (const segment of path.dirname(destination).split(path.sep).filter(part => part && part !== ".")) {
+    directory = path.join(directory, segment);
+    if (!fs.existsSync(directory)) fs.mkdirSync(directory);
+    const parent = path.relative(realRoot, fs.realpathSync(directory));
+    if (parent.startsWith(`..${path.sep}`) || parent === ".." || path.isAbsolute(parent)) {
+      throw new Error(`Texture path escapes output directory: ${relative}`);
+    }
+  }
+  try {
+    if (fs.lstatSync(file).isSymbolicLink()) throw new Error(`Texture path is a symlink: ${relative}`);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const fd = fs.openSync(file, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW ?? 0), 0o666);
+  try {
+    fs.writeFileSync(fd, bytes);
+  } finally {
+    fs.closeSync(fd);
+  }
+  return file;
+}
+
 /** Download `relative` (no extension) as PNG, falling back to TGA. */
 async function downloadImage(relative) {
+  validateTexturePath(relative);
   for (const extension of IMAGE_EXTENSIONS) {
     const url = `${cdnBase}/textures/${relative}${extension}`;
     const bytes = await fetchBytes(url);
     if (!bytes) continue;
-    const file = path.join(outDir, `${relative}${extension}`);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, bytes);
+    const file = writeTextureFile(`${relative}${extension}`, bytes);
     return { file: path.resolve(file), url, format: extension.slice(1), ...imageSize(bytes, extension) };
   }
   return undefined;
@@ -136,12 +175,11 @@ async function downloadImage(relative) {
 
 /** Download a texture_set.json and every image layer it names (colors given as values are skipped). */
 async function downloadTextureSet(relative) {
+  validateTexturePath(relative);
   const url = `${cdnBase}/textures/${relative}.texture_set.json`;
   const bytes = await fetchBytes(url);
   if (!bytes) return undefined;
-  const file = path.join(outDir, `${relative}.texture_set.json`);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, bytes);
+  const file = writeTextureFile(`${relative}.texture_set.json`, bytes);
   const layers = parseLenientJson(bytes.toString("utf8"))["minecraft:texture_set"] ?? {};
   const folder = path.posix.dirname(relative);
   const imageLayers = Object.entries(layers).filter(([, value]) => typeof value === "string" && !value.startsWith("#"));
@@ -169,6 +207,7 @@ async function runFetch(indexes) {
   const requests = specs.map(spec => resolveSpec(spec, indexes));
   const atlasEntries = requests.flatMap(request => Object.values(request.atlas_keys).filter(Boolean));
   const unique = [...new Map(atlasEntries.map(entry => [entry.path, entry])).values()];
+  unique.forEach(entry => validateTexturePath(entry.path));
   const textures = await Promise.all(unique.map(async entry => {
     const image = await downloadImage(entry.path);
     if (!image) return { texture: entry.path, error: "not found as .png or .tga" };
