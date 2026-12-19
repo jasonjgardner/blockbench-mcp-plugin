@@ -6,7 +6,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("./vanilla_texture.mjs", import.meta.url));
+const scriptUrl = new URL("../skills/blockbench-vanilla-textures/scripts/vanilla_texture.mjs", import.meta.url);
+const script = fileURLToPath(scriptUrl);
 const runner = `
   const png = Buffer.alloc(24);
   png.writeUInt32BE(16, 16);
@@ -19,7 +20,7 @@ const runner = `
     return new Response(png);
   };
   process.argv = [process.execPath, ${JSON.stringify(script)}, ...JSON.parse(process.env.TEST_ARGS)];
-  await import(${JSON.stringify(new URL("./vanilla_texture.mjs", import.meta.url).href)});
+  await import(${JSON.stringify(scriptUrl.href)});
 `;
 
 function run(args) {
