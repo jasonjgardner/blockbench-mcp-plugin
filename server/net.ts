@@ -565,7 +565,8 @@ export default function createNetServer (
         }
 
         try {
-          if (!await isLegacyRequest(webRequest)) {
+const classificationRequest = webRequest.clone()
+          if (!await isLegacyRequest(classificationRequest)) {
             refreshToolAvailability()
             const controller = new AbortController()
             const cancel = (): void => controller.abort(new Error('The MCP connection closed.'))
