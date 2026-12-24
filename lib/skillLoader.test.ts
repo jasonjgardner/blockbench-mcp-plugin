@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import type { SkillResourceEntry } from "@modelcontextprotocol/server/ext/skills";
 import { createSkillLoader } from "./skillLoader";
 
-const baseUrl = "https://cdn.example.com/repo@sha/skills/";
+const source = { repository: "jasonjgardner/blockbench-mcp-project", revision: "0123456789abcdef0123456789abcdef01234567" };
+const baseUrl = `https://cdn.jsdelivr.net/gh/jasonjgardner/blockbench-mcp-project@${source.revision}/skills/`;
 const markdown = new TextEncoder().encode("# Blockbench\n");
 
 function entry(bytes: Uint8Array, path = "blockbench-use/SKILL.md"): SkillResourceEntry {
@@ -27,18 +28,32 @@ function cdn(...responses: Response[]) {
 }
 
 describe("skill file loader", () => {
-  test("does no I/O until read, then prefers local bytes and decodes path segments", async () => {
+  test("rejects other repositories, branches and malformed commit pins before any I/O", () => {
+    const remote = cdn();
+    const pins = [
+      { ...source, repository: "jasonjgardner/blockbench-mcp-plugin" },
+      { ...source, repository: source.repository + "/../other" },
+      ...["main", "v1.10.1", source.revision.slice(1), source.revision + "a", source.revision.toUpperCase(),
+        "z".repeat(40), "../" + source.revision, source.revision + "\n"].map(revision => ({ ...source, revision })),
+    ];
+    for (const pin of pins) {
+      expect(() => createSkillLoader({ source: pin, fetch: remote.fetch })).toThrow("Invalid skill source");
+    }
+    expect(remote.requests).toEqual([]);
+  });
+
+  test("does no I/O until read, then prefers verified bytes from the digest cache", async () => {
     const remote = cdn();
     const paths: string[] = [];
     const read = createSkillLoader({
-      baseUrl, fetch: remote.fetch, cdnEnabled: () => true,
-      readLocal: async path => { paths.push(path); return markdown; },
+      source, fetch: remote.fetch, cdnEnabled: () => true,
+      readLocal: async (path, root) => { paths.push(`${root}/${path}`); return markdown; },
     });
     expect(paths).toEqual([]);
     expect(remote.requests).toEqual([]);
     const file = entry(markdown, "blockbench-use/references/UV%20scale.md");
     expect(await read(file)).toEqual(markdown);
-    expect(paths).toEqual(["blockbench-use/references/UV scale.md"]);
+    expect(paths).toEqual([`.skill-cache/${source.revision}/${file.digest.slice(7)}`]);
     expect(remote.requests).toEqual([]);
   });
 
@@ -47,18 +62,40 @@ describe("skill file loader", () => {
     const file = entry(bytes, "blockbench-use/assets/sample%20data.bin");
     const remote = cdn(new Response(bytes));
     const read = createSkillLoader({
-      baseUrl, readLocal: async () => undefined, fetch: remote.fetch, cdnEnabled: () => true,
+      source, readLocal: async () => undefined, fetch: remote.fetch, cdnEnabled: () => true,
     });
     expect(remote.requests).toEqual([]);
     expect(await Promise.all([read(file), read({ ...file })])).toEqual([bytes, bytes]);
     expect(remote.requests).toEqual([baseUrl + "blockbench-use/assets/sample%20data.bin"]);
   });
 
+  test("each source revision reads its own local cache and CDN snapshot", async () => {
+    const remote = cdn(new Response(markdown));
+    const paths: string[] = [];
+    const readLocal = async (path: string, root: string) => {
+      paths.push(`${root}/${path}`);
+      return root === `.skill-cache/${source.revision}` ? markdown : undefined;
+    };
+    const revision = "b".repeat(40);
+    const current = createSkillLoader({ source, readLocal, fetch: remote.fetch });
+    const next = createSkillLoader({ source: { ...source, revision }, readLocal, fetch: remote.fetch });
+    const file = entry(markdown);
+    expect(await current(file)).toEqual(markdown);
+    expect(await next(file)).toEqual(markdown);
+    expect(paths).toEqual([
+      `.skill-cache/${source.revision}/${file.digest.slice(7)}`,
+      `.skill-cache/${revision}/${file.digest.slice(7)}`,
+    ]);
+    expect(remote.requests).toEqual([
+      `https://cdn.jsdelivr.net/gh/jasonjgardner/blockbench-mcp-project@${revision}/skills/blockbench-use/SKILL.md`,
+    ]);
+  });
+
   test("CDN access can be disabled without blocking local reads", async () => {
     const remote = cdn();
     const read = createSkillLoader({
-      baseUrl, fetch: remote.fetch, cdnEnabled: () => false,
-      readLocal: async path => path === "blockbench-use/SKILL.md" ? markdown : undefined,
+      source, fetch: remote.fetch, cdnEnabled: () => false,
+      readLocal: async digest => digest === entry(markdown).digest.slice(7) ? markdown : undefined,
     });
     expect(await read(entry(markdown))).toEqual(markdown);
     await expect(read(entry(Uint8Array.of(42), "blockbench-use/assets/a.bin"))).rejects.toThrow();
@@ -75,7 +112,7 @@ describe("skill file loader", () => {
     test(`a local ${reason} mismatch fails without a CDN fallback`, async () => {
       const remote = cdn();
       const read = createSkillLoader({
-        baseUrl, readLocal: async () => markdown, fetch: remote.fetch, cdnEnabled: () => true,
+        source, readLocal: async () => markdown, fetch: remote.fetch, cdnEnabled: () => true,
       });
       await expect(read(file)).rejects.toThrow();
       expect(remote.requests).toEqual([]);
@@ -83,7 +120,7 @@ describe("skill file loader", () => {
 
     test(`a CDN ${reason} mismatch fails even when the other field matches`, async () => {
       const remote = cdn(new Response(markdown));
-      const read = createSkillLoader({ baseUrl, fetch: remote.fetch, cdnEnabled: () => true });
+      const read = createSkillLoader({ source, fetch: remote.fetch, cdnEnabled: () => true });
       await expect(read(file)).rejects.toThrow();
       expect(remote.requests).toHaveLength(1);
     });
@@ -97,7 +134,7 @@ describe("skill file loader", () => {
       new Response(wrongBytes),
       new Response(markdown),
     );
-    const read = createSkillLoader({ baseUrl, fetch: remote.fetch, cdnEnabled: () => true });
+    const read = createSkillLoader({ source, fetch: remote.fetch, cdnEnabled: () => true });
     await expect(read(valid)).rejects.toThrow();
     await expect(read(valid)).rejects.toThrow();
     expect(await read(valid)).toEqual(markdown);
@@ -106,7 +143,7 @@ describe("skill file loader", () => {
 
   test("oversized downloads are rejected before caching", async () => {
     const remote = cdn(new Response(new Uint8Array(valid.size + 1)), new Response(markdown));
-    const read = createSkillLoader({ baseUrl, fetch: remote.fetch });
+    const read = createSkillLoader({ source, fetch: remote.fetch });
     await expect(read(valid)).rejects.toThrow("exceeds the advertised size");
     expect(await read(valid)).toEqual(markdown);
     expect(await read(valid)).toEqual(markdown);
@@ -117,7 +154,7 @@ describe("skill file loader", () => {
     const remote = cdn();
     const accessed: string[] = [];
     const read = createSkillLoader({
-      baseUrl, fetch: remote.fetch,
+      source, fetch: remote.fetch,
       readLocal: async path => { accessed.push(path); return undefined; },
     });
     for (const path of ["a/../b", "a/%2e%2e/b", "a/%2fetc", "a/b%5cc"]) {
