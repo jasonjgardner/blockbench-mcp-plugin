@@ -570,7 +570,8 @@ export default function createNetServer (
 
         try {
           // The classifier also reads the body and must use the same limit as both transports.
-          if (!await isLegacyRequest(webRequest, undefined, { maxRequestBodySize: MAX_BODY_BYTES })) {
+          const classificationRequest = webRequest.clone()
+          if (!await isLegacyRequest(classificationRequest, undefined, { maxRequestBodySize: MAX_BODY_BYTES })) {
             refreshToolAvailability()
             const controller = new AbortController()
             const cancel = (): void => controller.abort(new Error('The MCP connection closed.'))

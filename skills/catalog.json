@@ -1,7 +1,7 @@
 {
   "source": {
     "repository": "jasonjgardner/blockbench-mcp-project",
-    "revision": "3a333d9303ee961e7b0745247ca77ee8e9e60889"
+    "revision": "5800ed39cc0ab6169b007d57293535c015fabcfc"
   },
   "entries": [
     {
@@ -13,8 +13,8 @@
       "resources": [
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/SKILL.md",
-          "digest": "sha256:d94e66212bb279b5875a0335a212455948587aaaa122c8a847835faf4ba291cf",
-          "size": 19518
+          "digest": "sha256:32311a49cc0510ac3adf527790aa009a9d36df53a2e7a48ef7e00c1ef6d8a815",
+          "size": 19691
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/references/ambient-occlusion.md",
@@ -38,23 +38,23 @@
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/references/surface-detail-and-wear.md",
-          "digest": "sha256:dfff24cc514dbed08ba4877482c6948284d8fc410a7901bfa5ad356d480de553",
-          "size": 21183
+          "digest": "sha256:309d6444619caf23904ac9d7d7fd2b8043896a8074f361b527b626284c2d7510",
+          "size": 21242
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/albedo_to_normal.mjs",
-          "digest": "sha256:6e2898d91446947f69032d5a8dd2ec061aa834b4667fb5c006a1d2627bdcdd84",
-          "size": 32314
+          "digest": "sha256:042b0757d7b12c80eb0edd84a56ddc4765bc3b00487c4dccd5ca199ec9dff318",
+          "size": 32854
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/ambient_occlusion.mjs",
-          "digest": "sha256:7b66e4a88ded8169a517317ab033404d42061a3907d642f8d286ba84d33add41",
-          "size": 27909
+          "digest": "sha256:1e81dd6cc2de0474efe125e64aa55b1b52f2796c26f05ed5af970e2059900e62",
+          "size": 28516
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/ambient_occlusion.test.mjs",
-          "digest": "sha256:50a9dd68e5000ce80ce8b6d0cda450fac0c32107897ea1efc84cca98165f8223",
-          "size": 14512
+          "digest": "sha256:62829a27d78f6ccf1cc3755108f5a151364333505d0574b81b40381b0561a744",
+          "size": 15802
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/shaders/height-map.wgsl",
@@ -73,13 +73,13 @@
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/surface_detail.mjs",
-          "digest": "sha256:66a0c8efc2c22c85c3f175441c81820c904fd85576cfd9f5de4239f8bdb7579a",
-          "size": 26736
+          "digest": "sha256:b85f3db4fee8acc9751a9f96aa3cccd8e4e307359e572ade65a88ad8036996cb",
+          "size": 27355
         },
         {
           "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/surface_detail.test.mjs",
-          "digest": "sha256:eeca2161801563bb0d655cfbce119f443fa4d53d0e5602472835d0f432c80b34",
-          "size": 17249
+          "digest": "sha256:766fd23b25c4232ea7b5c65149788fb48db63e67ed9991525eb06463f4dff9e7",
+          "size": 19503
         }
       ]
     },
@@ -126,13 +126,13 @@
         },
         {
           "uri": "skill://blockbench/blockbench-flipbook-textures/scripts/sheet_to_flipbook.mjs",
-          "digest": "sha256:1cd00ad8af8aa83f5cffdcedf2c7616d3ddb112820bcfcac273986668bc485f8",
-          "size": 11906
+          "digest": "sha256:13846428ee9e3deed70d190feb5379e96ce9e441ff12e2a5d8a500fc8297fccb",
+          "size": 12027
         },
         {
           "uri": "skill://blockbench/blockbench-flipbook-textures/scripts/sheet_to_flipbook.test.mjs",
-          "digest": "sha256:140e77633796c26fd4048efff8339a03e4a4c2cfbc592b0a310f9ba39a8a7426",
-          "size": 10011
+          "digest": "sha256:086102876bd41148ae959e224e6c513eb3cbf2a233492805b9f6bc498cbafc31",
+          "size": 10263
         }
       ]
     },
@@ -145,8 +145,8 @@
       "resources": [
         {
           "uri": "skill://blockbench/blockbench-gpt-image-textures/SKILL.md",
-          "digest": "sha256:7efd5ed0635b600ba577d789d4f38e42f330f1d03d39656b4b3750225dd14b49",
-          "size": 11435
+          "digest": "sha256:4e3a1a51a72c6eb02f390f7e3d4f3a34788c4f5b897a7ca66e341dbc86544252",
+          "size": 11894
         },
         {
           "uri": "skill://blockbench/blockbench-gpt-image-textures/references/fal-api.md",
@@ -165,8 +165,8 @@
         },
         {
           "uri": "skill://blockbench/blockbench-gpt-image-textures/scripts/resize_to_atlas.mjs",
-          "digest": "sha256:de533de4619e127226fb615ebc17a994b828d7d9370f9016a5d6e1cf573ddada",
-          "size": 5128
+          "digest": "sha256:eaa6dec258d23243ea8e83e2cb4552c55ae58a4da17a0de3d23bd561fb57fe2e",
+          "size": 5433
         },
         {
           "uri": "skill://blockbench/blockbench-gpt-image-textures/scripts/uv_layout_prompt.mjs",
@@ -212,8 +212,8 @@
       "resources": [
         {
           "uri": "skill://blockbench/blockbench-modeling/SKILL.md",
-          "digest": "sha256:07e9170e2b83bea3bdfc0ea317173c39bdcb0c8108f033c9118c4a74d9507d50",
-          "size": 19586
+          "digest": "sha256:4e1dd7e814115d2240c04acdbcd3aecba717a7fc9cc8256cc723ca0131f770dc",
+          "size": 19855
         },
         {
           "uri": "skill://blockbench/blockbench-modeling/references/bedrock-primitives.md",
@@ -222,13 +222,13 @@
         },
         {
           "uri": "skill://blockbench/blockbench-modeling/scripts/find_coplanar_faces.mjs",
-          "digest": "sha256:47dab44b3866a9873bb927b7df95c4fbc07be9bbeb0f61157f906045e3440ce8",
-          "size": 36991
+          "digest": "sha256:cd47ab31c4fb3820f0e136c37a0d89b43c23566b4593691fdcbb40a519cce24f",
+          "size": 39875
         },
         {
           "uri": "skill://blockbench/blockbench-modeling/scripts/find_coplanar_faces.test.mjs",
-          "digest": "sha256:53473579a5a88d9780378130b6484c4cb1d2692e2627a95fcb582b0ed742e440",
-          "size": 13015
+          "digest": "sha256:41817a986aed38a37d16342bd3671c0bd3dbd2f9f31374e02a2b5a0f48db07a5",
+          "size": 16883
         }
       ]
     },
@@ -242,28 +242,33 @@
       "resources": [
         {
           "uri": "skill://blockbench/blockbench-new-model/SKILL.md",
-          "digest": "sha256:c0c57077183518cfa774b8b7d8426ae40b4c76c4ee4dce2c5279b702cce669be",
-          "size": 6760
+          "digest": "sha256:b00d194ec6ef7ccde743c28a51626a465dd70a284e04c1ce1f71cc9082efddc7",
+          "size": 6924
+        },
+        {
+          "uri": "skill://blockbench/blockbench-new-model/assets/check_frames.mjs",
+          "digest": "sha256:c82d319b6e3f74a377165adb4b56e8503f460c33c3c9119f4d25018e212fa0db",
+          "size": 1383
         },
         {
           "uri": "skill://blockbench/blockbench-new-model/assets/render.cmd",
-          "digest": "sha256:85c738c1c7c4e2d530e20f30817d0a696afbc38cf5439f75c339d662933c1403",
-          "size": 3470
+          "digest": "sha256:f12a2314210c8b343af99b79c8ba2c620a78210c68c972f2d2046073df00b83a",
+          "size": 3501
         },
         {
           "uri": "skill://blockbench/blockbench-new-model/assets/render_worker.py",
-          "digest": "sha256:3ed4d11007e33978792fd838a69e6495d3a06208d567d2f99f8ff3c19df98c27",
-          "size": 4401
+          "digest": "sha256:f466a63765c8197652955edc378cadb950da41a9aefc4fa7e384e95e423665c6",
+          "size": 4416
         },
         {
           "uri": "skill://blockbench/blockbench-new-model/references/blender-handoff.md",
-          "digest": "sha256:f263623bd3364370603bb52eb5241b05297c315cff582a49de568c121d1eba7a",
-          "size": 6729
+          "digest": "sha256:da4943d6cab94798e1d2bca9646d2647613b5d6858b325fe2a6a1555b108cff6",
+          "size": 7147
         },
         {
           "uri": "skill://blockbench/blockbench-new-model/references/headless-build.md",
-          "digest": "sha256:aaa1affd3b51382412e6257d81084e582ecdb5ca09b5a9c0155b9a10aece33d3",
-          "size": 6716
+          "digest": "sha256:190f8ec85fbcb072f35c6e4b5e7ed05b16b80d2b06b48e40e9cd1998b8348775",
+          "size": 6734
         },
         {
           "uri": "skill://blockbench/blockbench-new-model/references/option-specs.md",
@@ -324,13 +329,13 @@
       "resources": [
         {
           "uri": "skill://blockbench/blockbench-plugins/SKILL.md",
-          "digest": "sha256:d1ab48ba424bf076471954f4a4c45503dbb27dae0540ed7ac351c20a687f094a",
-          "size": 13747
+          "digest": "sha256:920d96685c045dc867193e00a31aa62f568c697e00cf0a7051f230140bedc028",
+          "size": 13885
         },
         {
           "uri": "skill://blockbench/blockbench-plugins/assets/format_plugin.js",
-          "digest": "sha256:656ee22558ad782ff3ac6fa18bf4d7eaf3bf4b84d5357a4e9c3a70a0f716dd86",
-          "size": 14121
+          "digest": "sha256:f542a91c2f244b984ab5d6784c552f08864c8e51eaab024bb89a43d7e96445ad",
+          "size": 14738
         },
         {
           "uri": "skill://blockbench/blockbench-plugins/assets/plugin_template.js",
@@ -393,8 +398,8 @@
         },
         {
           "uri": "skill://blockbench/blockbench-substance/scripts/painter_remote.mjs",
-          "digest": "sha256:20dddb6747a2f7ab613cf94009f969a147073a049b4cfee273a5beb912f707e0",
-          "size": 5198
+          "digest": "sha256:9cf7cba006602d7916c1c591768b6ba6c5a993068de16491a98abc1f145ac6d8",
+          "size": 5650
         },
         {
           "uri": "skill://blockbench/blockbench-substance/scripts/prep_maps.mjs",
@@ -475,8 +480,8 @@
       "resources": [
         {
           "uri": "skill://blockbench/blockbench-vanilla-textures/SKILL.md",
-          "digest": "sha256:8543357894bd9b8babfb24ab205dcf8fe3c846eb0cda93d40ec0fd3057399e70",
-          "size": 11702
+          "digest": "sha256:47ea4b40c36271804d49ee53b446bd26d682e9d9323889ee30cd76f8599d953c",
+          "size": 11879
         },
         {
           "uri": "skill://blockbench/blockbench-vanilla-textures/references/names-tints-and-animation.md",
@@ -485,13 +490,13 @@
         },
         {
           "uri": "skill://blockbench/blockbench-vanilla-textures/scripts/tint_texture.mjs",
-          "digest": "sha256:e6dcccd9c75e7c6c517302ff46ab5e1487485dcee4d9b5cb77e6e7db970cdf09",
-          "size": 5406
+          "digest": "sha256:43b8f77ce5e3b2f98b93faa813a5da2704a6923fc5ecab14d00496c438491c97",
+          "size": 7090
         },
         {
           "uri": "skill://blockbench/blockbench-vanilla-textures/scripts/vanilla_texture.mjs",
-          "digest": "sha256:2bcaae74b2fef385eacb0ad58cbadcc9dd0466e31f33e7563783ffd198568fff",
-          "size": 14041
+          "digest": "sha256:ac08a03825ce57dad25714326b87fd27dcd1b75e8e2f423524387bd94e0eb4e9",
+          "size": 15200
         }
       ]
     }
