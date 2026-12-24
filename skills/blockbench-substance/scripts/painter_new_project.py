@@ -1,6 +1,6 @@
-"""Runs INSIDE Substance 3D Painter via painter_remote.py; not a local CLI script.
+"""Runs INSIDE Substance 3D Painter via painter_remote.mjs; not a local CLI script.
 
-    python painter_remote.py --python-file painter_new_project.py --result \\
+    node painter_remote.mjs --python-file painter_new_project.py --result \\
         --set MESH=C:/work/model.obj --set NORMAL=DirectX --set RESOLUTION=1024 --set BAKE=0
 
 Creates a Painter project from a Blockbench OBJ/FBX export (Painter does not

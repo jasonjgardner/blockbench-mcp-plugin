@@ -1,8 +1,8 @@
 # MER inference: metalness, emissive, roughness
 
-Contents: [What MER is](#what-mer-is) · [Inputs](#inputs) · [Metalness](#metalness) · [Emissive](#emissive) · [Roughness](#roughness) · [Overrides](#overrides) · [Report and checks](#report-and-checks) · [Parity](#parity)
+Contents: [What MER is](#what-mer-is) · [Inputs](#inputs) · [Metalness](#metalness) · [Emissive](#emissive) · [Roughness](#roughness) · [Overrides](#overrides) · [Report and checks](#report-and-checks)
 
-Both scripts write `<name>_mer.png` unless `--no-mer` is passed. Blockbench and Bedrock read the three channels from one packed RGB image, and Blockbench requires a MER texture next to the color texture for a material's PBR channels to take effect (a color-only material previews flat).
+The converter writes `<name>_mer.png` unless `--no-mer` is passed. Blockbench and Bedrock read the three channels from one packed RGB image, and Blockbench requires a MER texture next to the color texture for a material's PBR channels to take effect (a color-only material previews flat).
 
 ## What MER is
 
@@ -59,7 +59,7 @@ Applied on the CPU after inference, in this order:
 1. **Uniform channels**: `--metal`, `--emissive`, `--roughness` each accept `auto` or a 0..1 value that replaces the inferred channel on every island texel.
 2. **Palette**: `--palette "#RRGGBB=m,e,r;#RRGGBB=-,-,0.9"` sets channels for texels whose albedo colour matches exactly; `-` leaves that channel as inferred (or as the uniform). This is the precise tool for pixel art, where a material is a handful of palette entries: mark the iron greys metal, the lava oranges emissive, the wool whites matte, and leave the rest inferred. The report counts matched texels (`paletteTexels`); zero means the colour was not exact, so read it from the atlas rather than guessing.
 
-The Python script also stores the three channels on the PyPBR material (`metallic`, `emissive`, `roughness`), so `--material-folder` writes them as separate grayscale PNGs alongside the packed file.
+Pass `--material-folder DIR` to save `metallic.png`, `emissive.png` and `roughness.png` separately in addition to the packed file.
 
 ## Report and checks
 
@@ -73,8 +73,4 @@ The Python script also stores the three channels on the PyPBR material (`metalli
 | `paletteEntries`, `paletteTexels` | override entries parsed and texels they hit |
 | `uniform` | the uniform values in force, `null` = inferred |
 
-Compare the percentages with what the material is: a wooden crate should report `metalPct` 0; a lantern should report a small `emissivePct` on the flame only. Then view the channels (split the PNG or inspect the PyPBR folder) before assigning. In Blockbench, `create_pbr_material` or `configure_material` with `mer_texture` plus the color texture; `get_material_info` confirms the channel, and a lit screenshot shows whether metal regions turned dark and reflective and glow regions light up.
-
-## Parity
-
-The WGSL and torch implementations share the maths. On a 16× tile the packed MER bytes are identical; on a 1024² atlas metal is identical, emissive is within one level and roughness within three (it consumes the normal, which itself differs by up to two levels between runtimes, and float summation order differs in the variance term). The report percentages agree to four decimals.
+Compare the percentages with what the material is: a wooden crate should report `metalPct` 0; a lantern should report a small `emissivePct` on the flame only. Then view the channels (split the PNG or inspect the material folder) before assigning. In Blockbench, `create_pbr_material` or `configure_material` with `mer_texture` plus the color texture; `get_material_info` confirms the channel, and a lit screenshot shows whether metal regions turned dark and reflective and glow regions light up.

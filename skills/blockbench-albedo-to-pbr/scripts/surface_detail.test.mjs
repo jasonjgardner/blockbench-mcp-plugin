@@ -1,13 +1,13 @@
-/** Run with `bun test <this file>`; Python 3.10+ with numpy and Pillow must be available. */
+/** Run with `bun test <this file>` with Node.js and pngjs installed. */
+import { PNG } from "pngjs";
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const workspace = mkdtempSync(join(tmpdir(), "blockbench-surface-detail-test-"));
-const script = fileURLToPath(new URL("./surface_detail.py", import.meta.url));
-const python = process.env.PYTHON ?? "python";
+const script = fileURLToPath(new URL("./surface_detail.mjs", import.meta.url));
 const SIZE = 32;
 /** Raised plateau spanning texels 8..23 on both axes of the 32x32 fixtures. */
 const PLATEAU = [8, 24];
@@ -20,67 +20,67 @@ afterAll(() => {
   rmSync(target, { recursive: true, force: true });
 });
 
-/** Execute Python without shell interpolation. */
-function runPython(args, input = "") {
-  return Bun.spawnSync([python, ...args], { stdin: Buffer.from(input), env: process.env });
+function invoke(args) {
+  return Bun.spawnSync(["node", script, ...args]);
 }
 
-/** Run the script and parse its JSON report; throws with stderr on failure. */
 function run(...args) {
-  const result = runPython([script, ...args]);
+  const result = invoke(args);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString());
   return JSON.parse(result.stdout.toString());
 }
 
-/** Evaluate a numpy/Pillow snippet that prints JSON; `spec` arrives on stdin. */
-function evaluate(code, spec = {}) {
-  const result = runPython(["-c", `import json, sys\nimport numpy as np\nfrom PIL import Image\nspec = json.load(sys.stdin)\n${code}`], JSON.stringify(spec));
-  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
-  const text = result.stdout.toString().trim();
-  return text ? JSON.parse(text) : undefined;
+const read = path => PNG.sync.read(readFileSync(path));
+const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
+function std(values) {
+  const average = mean(values);
+  return Math.sqrt(mean(values.map(v => (v - average) ** 2)));
+}
+
+function channel(image, c = 0) {
+  return Array.from({ length: image.width * image.height }, (_, i) => image.data[i * 4 + c]);
 }
 
 /** Channel values at [x, y] points, plus per-channel mean and standard deviation. */
 function inspect(path, points = []) {
-  return evaluate(`
-a = np.asarray(Image.open(spec["path"]).convert("RGBA")).astype(float)
-print(json.dumps({
-  "points": [a[y, x].tolist() for x, y in spec["points"]],
-  "mean": a.reshape(-1, 4).mean(0).tolist(),
-  "std": a.reshape(-1, 4).std(0).tolist(),
-}))`, { path, points });
+  const image = read(path);
+  const channels = [0, 1, 2, 3].map(c => channel(image, c));
+  return {
+    points: points.map(([x, y]) => channels.map(values => values[y * image.width + x])),
+    mean: channels.map(mean),
+    std: channels.map(std),
+  };
 }
 
-/**
- * Write the shared fixtures: a plateau height, its DirectX and OpenGL normals,
- * an albedo whose left four columns are transparent, and a uniform MER.
- */
-function fixtures() {
-  const paths = Object.fromEntries(["height", "normal_dx", "normal_gl", "albedo", "mer"].map(key => [key, join(workspace, `${key}.png`)]));
-  evaluate(`
-n, (a, b) = spec["size"], spec["plateau"]
-h = np.full((n, n), 50.0)
-h[a:b, a:b] = 200.0
-Image.fromarray(h.astype(np.uint8)).save(spec["paths"]["height"])
-p = np.pad(h / 255, 1, mode="edge")
-dx = p[1:-1, 2:] - p[1:-1, :-2]
-up = p[:-2, 1:-1] - p[2:, 1:-1]
-for key, sign in (("normal_dx", 1.0), ("normal_gl", -1.0)):
-    v = np.stack([-dx, sign * up, np.ones_like(dx)], -1)
-    v /= np.linalg.norm(v, axis=-1, keepdims=True)
-    Image.fromarray(np.rint((v * 0.5 + 0.5) * 255).astype(np.uint8)).save(spec["paths"][key])
-albedo = np.full((n, n, 4), 120, np.uint8)
-albedo[..., 3] = 255
-albedo[:, :4, 3] = 0
-Image.fromarray(albedo).save(spec["paths"]["albedo"])
-mer = np.zeros((n, n, 3), np.uint8)
-mer[..., 2] = 128
-Image.fromarray(mer).save(spec["paths"]["mer"])
-`, { size: SIZE, plateau: PLATEAU, paths });
-  return paths;
+function fixture(name, pixel, colorType = 6) {
+  const path = join(workspace, name + ".png");
+  const image = new PNG({ width: SIZE, height: SIZE });
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const value = pixel(x, y);
+      const rgba = Array.isArray(value) ? [...value, 255].slice(0, 4) : [value, value, value, 255];
+      image.data.set(rgba, (y * SIZE + x) * 4);
+    }
+  }
+  writeFileSync(path, PNG.sync.write(image, { colorType }));
+  return path;
 }
 
-const maps = fixtures();
+const [a, b] = PLATEAU;
+const elevation = (x, y) => x >= a && x < b && y >= a && y < b ? 200 : 50;
+const normal = sign => (x, y) => {
+  const dx = (elevation(x - 1, y) - elevation(x + 1, y)) / 255;
+  const dy = sign * (elevation(x, y - 1) - elevation(x, y + 1)) / 255;
+  const length = Math.hypot(dx, dy, 1);
+  return [dx, dy, 1].map(v => Math.round((v / length + 1) * 127.5));
+};
+const maps = {
+  height: fixture("height", elevation, 0),
+  normal_dx: fixture("normal_dx", normal(1), 2),
+  normal_gl: fixture("normal_gl", normal(-1), 2),
+  albedo: fixture("albedo", x => [120, 120, 120, x < 4 ? 0 : 255]),
+  mer: fixture("mer", () => [0, 0, 128], 2),
+};
 /** Just inside the plateau's left edge, just outside it, and its flat centre. */
 const RIM = [[8, 16], [7, 16], [16, 16]];
 
@@ -90,23 +90,18 @@ test("noise is deterministic per seed and tiles across both borders", () => {
   run("noise", "--size", "64x64", "--cells", "4", "--seed", "4", "--out", out(4));
   const repeat = join(workspace, "fbm_3_again.png");
   run("noise", "--size", "64x64", "--cells", "4", "--seed", "3", "--out", repeat);
-  const seams = evaluate(`
-a = np.asarray(Image.open(spec["a"]).convert("L")).astype(float)
-b = np.asarray(Image.open(spec["b"]).convert("L")).astype(float)
-c = np.asarray(Image.open(spec["c"]).convert("L")).astype(float)
-print(json.dumps({
-  "seam_x": float(np.abs(a[:, 0] - a[:, -1]).mean()),
-  "seam_y": float(np.abs(a[0] - a[-1]).mean()),
-  "interior": float(np.abs(np.diff(a, axis=1)).mean()),
-  "same": bool((a == c).all()),
-  "differs": bool((a != b).any()),
-  "range": [float(a.min()), float(a.max())],
-}))`, { a: out(3), b: out(4), c: repeat });
-  expect(seams.same).toBe(true);
-  expect(seams.differs).toBe(true);
-  expect(seams.range).toEqual([0, 255]);
-  expect(seams.seam_x).toBeLessThan(seams.interior * 2);
-  expect(seams.seam_y).toBeLessThan(seams.interior * 2);
+  const image = read(out(3));
+  const values = channel(image), { width, height } = image;
+  const seamX = Array.from({ length: height }, (_, y) =>
+    Math.abs(values[y * width] - values[y * width + width - 1]));
+  const seamY = Array.from({ length: width }, (_, x) =>
+    Math.abs(values[x] - values[(height - 1) * width + x]));
+  const interior = values.map((v, i) => Math.abs(v - values[i - 1])).filter((_, i) => i % width);
+  expect(image.data.equals(read(repeat).data)).toBe(true);
+  expect(image.data.equals(read(out(4)).data)).toBe(false);
+  expect([Math.min(...values), Math.max(...values)]).toEqual([0, 255]);
+  expect(mean(seamX)).toBeLessThan(mean(interior) * 2);
+  expect(mean(seamY)).toBeLessThan(mean(interior) * 2);
 });
 
 test("every noise type writes a full-size image and drops aliasing octaves", () => {
@@ -199,7 +194,7 @@ test("wear and detail refuse to overwrite an input", () => {
   const attempts = [
     ["wear", "--curvature", curvature, "--albedo", maps.albedo, "--edge-albedo", "0.5"],
     ["detail", "--noise", noise, "--albedo", maps.albedo, "--albedo-amount", "0.1"],
-  ].map(args => runPython([script, ...args, "--out", workspace, "--name", "albedo"]));
+  ].map(args => invoke([...args, "--out", workspace, "--name", "albedo"]));
   expect(attempts.map(result => result.exitCode === 0)).toEqual([false, false]);
   expect(attempts.every(result => result.stderr.toString().includes("overwrite an input"))).toBe(true);
   expect(inspect(maps.albedo, [[16, 16]]).points[0]).toEqual([120, 120, 120, 255]);
@@ -217,10 +212,10 @@ test("no command writes over a file it reads, and a refused wear leaves no masks
     ["detail", "--noise", noise, "--albedo", maps.albedo, "--albedo-amount", "0.1", "--out", workspace, "--name", "keep_noise"],
     ["wear", "--curvature", curvature, "--albedo", maps.albedo, "--edge-albedo", "0.5", "--out", workspace, "--name", "keep_curv"],
     ["wear", "--curvature", curvature, "--albedo", maps.albedo, "--edge-albedo", "0.5", "--out", workspace, "--name", "albedo"],
-  ].map(args => runPython([script, ...args]));
+  ].map(args => invoke([...args]));
   expect(attempts.map(result => result.exitCode === 0)).toEqual(attempts.map(() => false));
   expect([curvature, noise, maps.height].map(path => inspect(path).mean)).toEqual(before);
-  expect(Bun.file(join(workspace, "albedo_edge_mask.png")).size).toBe(0);
+  expect(existsSync(join(workspace, "albedo_edge_mask.png"))).toBe(false);
 });
 
 test("maps that a pass does not edit are still written, so passes chain", () => {
@@ -233,10 +228,10 @@ test("maps that a pass does not edit are still written, so passes chain", () => 
   expect(inspect(report.outputs.height).mean).toEqual(inspect(maps.height).mean);
   expect(inspect(report.outputs.albedo, [[2, 8]]).points[0]).toEqual([120, 120, 120, 0]);
 
-  const missing = runPython([script, "wear", "--curvature", join(workspace, "absent.png"), "--mer", maps.mer, "--edge-roughness", "0.2"]);
+  const missing = invoke(["wear", "--curvature", join(workspace, "absent.png"), "--mer", maps.mer, "--edge-roughness", "0.2"]);
   expect(missing.exitCode).not.toBe(0);
   expect(missing.stderr.toString()).toContain("file not found");
-  expect(missing.stderr.toString()).not.toContain("Traceback");
+  expect(missing.stderr.toString().trim()).toMatch(/^error: file not found: [^\n]+$/);
 });
 
 test("a threshold below its softness still leaves flat texels unworn", () => {
@@ -259,26 +254,21 @@ test("a lattice finer than the image is capped instead of collapsing to black", 
 test("detail keeps the mean inside a mask and leaves the rest alone", () => {
   const noise = join(workspace, "mask_noise.png");
   run("noise", "--size", "32x32", "--cells", "1", "--seed", "5", "--out", noise);
-  const mask = join(workspace, "half_mask.png");
-  evaluate(`
-m = np.zeros((32, 32), np.uint8)
-m[:, 16:] = 255
-Image.fromarray(m).save(spec["mask"])`, { mask });
+  const mask = fixture("half_mask", x => x >= SIZE / 2 ? 255 : 0, 0);
   const report = run("detail", "--noise", noise, "--mer", maps.mer, "--mask", mask, "--roughness-amount", "0.2",
     "--out", join(workspace, "masked"), "--name", "masked");
-  const halves = evaluate(`
-b = np.asarray(Image.open(spec["path"]).convert("RGB")).astype(float)[..., 2]
-print(json.dumps({"inside": float(b[:, 16:].mean()), "inside_std": float(b[:, 16:].std()), "outside": [float(b[:, :16].min()), float(b[:, :16].max())]}))`,
-    { path: report.outputs.mer });
-  expect(Math.abs(halves.inside - 128)).toBeLessThan(1);
-  expect(halves.inside_std).toBeGreaterThan(3);
-  expect(halves.outside).toEqual([128, 128]);
+  const blue = channel(read(report.outputs.mer), 2);
+  const inside = blue.filter((_, i) => i % SIZE >= SIZE / 2);
+  const outside = blue.filter((_, i) => i % SIZE < SIZE / 2);
+  expect(Math.abs(mean(inside) - 128)).toBeLessThan(1);
+  expect(std(inside)).toBeGreaterThan(3);
+  expect([Math.min(...outside), Math.max(...outside)]).toEqual([128, 128]);
 });
 
 test("face rectangles reject input without a region list and ignore sides clipped by the image", () => {
   const raw = join(workspace, "raw_inspection.json");
   writeFileSync(raw, JSON.stringify({ cubes: [] }));
-  const rejected = runPython([script, "curvature", "--face-rects", raw, "--size", "32x32", "--out", join(workspace, "raw.png")]);
+  const rejected = invoke(["curvature", "--face-rects", raw, "--size", "32x32", "--out", join(workspace, "raw.png")]);
   expect(rejected.exitCode).not.toBe(0);
 
   const clipped = join(workspace, "clipped.json");
@@ -302,11 +292,38 @@ test("detail adds variation without moving the mean and skips the gutter", () =>
   expect(mer.mean[0]).toBe(0);
   expect(mer.points[0].slice(0, 3)).toEqual([0, 0, 128]);
   expect(inspect(report.outputs.albedo, [[2, 8]]).points[0]).toEqual([120, 120, 120, 0]);
-  const heightChange = evaluate(`
-before = np.asarray(Image.open(spec["before"]).convert("L")).astype(float)
-after = np.asarray(Image.open(spec["after"]).convert("L")).astype(float)
-print(json.dumps({"island": float(np.abs(after - before)[:, 4:].mean()), "gutter": float(np.abs(after - before)[:, :4].max())}))`,
-    { before: maps.height, after: report.outputs.height });
-  expect(heightChange.island).toBeGreaterThan(2);
-  expect(heightChange.gutter).toBe(0);
+  const before = channel(read(maps.height));
+  const change = channel(read(report.outputs.height)).map((v, i) => Math.abs(v - before[i]));
+  expect(mean(change.filter((_, i) => i % SIZE >= 4))).toBeGreaterThan(2);
+  expect(Math.max(...change.filter((_, i) => i % SIZE < 4))).toBe(0);
+});
+
+test("a 16-bit relief step smaller than one 8-bit level still produces curvature", () => {
+  const path = join(workspace, "height16.png");
+  const data = Uint16Array.from({ length: SIZE * SIZE }, (_, i) =>
+    elevation(i % SIZE, Math.floor(i / SIZE)) === 200 ? 32896 : 32768);
+  writeFileSync(path, PNG.sync.write({ width: SIZE, height: SIZE, data }, {
+    bitDepth: 16, inputColorType: 0, colorType: 0,
+  }));
+  const out = join(workspace, "curv16.png");
+  const report = run("curvature", "--height", path, "--out", out);
+  expect(report.scales[0]).toBeCloseTo(128 / 65535, 5);
+  expect(inspect(out, RIM).points.map(p => p[0])).toEqual([255, 1, 128]);
+});
+
+test("multiple wrapped blur radii ignore off-island height changes", () => {
+  const height = fixture("hidden_height", x => x < 4 ? 255 : 80, 0);
+  const out = join(workspace, "curv_hidden.png");
+  const report = run("curvature", "--height", height, "--albedo", maps.albedo,
+    "--wrap", "--radius", "0,1,2", "--out", out);
+  expect(report.scales).toEqual([0, 0, 0]);
+  expect(channel(read(out)).every(v => v === 128)).toBe(true);
+});
+
+test("negative cavity depth fills grooves without changing ridges", () => {
+  const curvature = join(workspace, "fill_curv.png");
+  run("curvature", "--height", maps.height, "--out", curvature);
+  const report = run("wear", "--curvature", curvature, "--height", maps.height,
+    "--cavity-breakup", "0", "--cavity-depth", "-0.2", "--name", "filled");
+  expect(inspect(report.outputs.height, RIM).points.map(p => p[0])).toEqual([200, 101, 200]);
 });

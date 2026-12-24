@@ -84,19 +84,13 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Set up Node.js for skill scripts
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Install Python test dependencies
-        run: |
-          python -m venv "$RUNNER_TEMP/skill-test-python"
-          "$RUNNER_TEMP/skill-test-python/bin/python" -m pip install numpy==2.2.6 Pillow==13.0.0
-          echo "PYTHON=$RUNNER_TEMP/skill-test-python/bin/python" >> "$GITHUB_ENV"
 
       - name: Run regression tests
         run: bun test
@@ -106,6 +100,9 @@ jobs:
         run: bun run release:verify
 
       - name: Build plugin
+        env:
+          # A preview or nightly can contain different skills than the latest tag.
+          MCP_SKILL_REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bun run build
 
       - name: Build docs

@@ -1,6 +1,6 @@
-"""Runs INSIDE Substance 3D Painter via painter_remote.py; not a local CLI script.
+"""Runs INSIDE Substance 3D Painter via painter_remote.mjs; not a local CLI script.
 
-    python painter_remote.py --python-file painter_bedrock_export.py --result \\
+    node painter_remote.mjs --python-file painter_bedrock_export.py --result \\
         --set OUT=C:/work/painter_out --set NAME=pedestal --set PRESET=bedrock --set SIZE_LOG2=9
 
 Exports every texture set of the open project with a custom preset, 8-bit PNG,
@@ -15,7 +15,7 @@ infinite padding:
 Blockbench material names become Painter texture set names (``m_<uuid>``), so
 files are named from NAME, not ``$textureSet``; with more than one texture
 set the set name is appended. Painter never exports below 128 px
-(``SIZE_LOG2`` < 7 is clamped); shrink afterwards with ``prep_maps.py convert``.
+(``SIZE_LOG2`` < 7 is clamped); shrink afterwards with ``prep_maps.mjs convert``.
 Writes the export status and file list to PAINTER_RESULT.
 
 Painter executes remote Python with separate globals and locals, so top-level

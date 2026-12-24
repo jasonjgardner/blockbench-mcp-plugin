@@ -2,7 +2,7 @@
 
 Contents: [Two kinds of AO](#two-kinds-of-ao) · [Where AO goes](#where-ao-goes) · [Texture AO from height](#texture-ao-from-height) · [Model AO from the bbmodel](#model-ao-from-the-bbmodel) · [Combine and apply](#combine-and-apply) · [Worked example](#worked-example) · [Checks](#checks) · [Pitfalls](#pitfalls)
 
-An AO map stores how much of the sky each texel can see: white is open, black is fully enclosed. `scripts/ambient_occlusion.py` makes one from a height map, bakes one from a `.bbmodel`, and puts the result where the target can use it. It needs `numpy`, `Pillow` and `surface_detail.py` from the same folder, and prints a JSON report.
+An AO map stores how much of the sky each texel can see: white is open, black is fully enclosed. `scripts/ambient_occlusion.mjs` makes one from a height map, bakes one from a `.bbmodel`, and puts the result where the target can use it. Run it in Node.js with `surface_detail.mjs` in the same directory. Install `pngjs` in the skill folder (`npm install pngjs`) or a parent project. Each command prints a JSON report.
 
 | Command | Produces |
 |---|---|
@@ -36,8 +36,8 @@ AO should only dim ambient light. Renderers with an AO slot do that; baked into 
 ## Texture AO from height
 
 ```bash
-python scripts/ambient_occlusion.py height --height pbr/panel_worn_height.png --wrap --out pbr/panel_ao.png
-python scripts/ambient_occlusion.py height --height pbr/mech_height.png --albedo mech.png --radius 6 --out pbr/mech_texture_ao.png
+node scripts/ambient_occlusion.mjs height --height pbr/panel_worn_height.png --wrap --out pbr/panel_ao.png
+node scripts/ambient_occlusion.mjs height --height pbr/mech_height.png --albedo mech.png --radius 6 --out pbr/mech_texture_ao.png
 ```
 
 For each texel the horizon is searched along `--directions`; the blocked share of a cosine-weighted sky (sin² of the horizon angle, averaged) is the occlusion.
@@ -56,8 +56,8 @@ Report: `occludedPct` is the share of texels under 0.9. Clean panel relief gives
 ## Model AO from the bbmodel
 
 ```bash
-python scripts/ambient_occlusion.py bake mech.bbmodel --out pbr/mech_model_ao.png --ground
-python scripts/ambient_occlusion.py bake mech.bbmodel --out pbr/preview_ao.png --ground --step 4 --rays 24   # quick look
+node scripts/ambient_occlusion.mjs bake mech.bbmodel --out pbr/mech_model_ao.png --ground
+node scripts/ambient_occlusion.mjs bake mech.bbmodel --out pbr/preview_ao.png --ground --step 4 --rays 24   # quick look
 ```
 
 The model is read in its rest pose. Every texel of the chosen texture is placed on its cube or mesh face, and cosine-weighted rays are tested against all visible cubes and meshes. Group and element rotations, inflate, face UV flips and rotations, per-texture UV sizes, and both the 5.0 and 4.x group layouts are handled the way Blockbench does. Face UVs are read as saved; a file edited by hand with stale box-UV rectangles bakes into those rectangles.
@@ -75,12 +75,13 @@ The model is read in its rest pose. Every texel of the chosen texture is placed 
 | `--exclude NAME` | none | Leave an element out: it neither shades nor is shaded. Repeatable. Hidden elements and groups are always left out. |
 | `--blur` | 1 | Island-aware Gaussian sigma in baked texels; hides ray noise. |
 | `--padding` | 4 | Texels the result is dilated past each UV island, against bleed when the map is filtered. |
+| `--seed` | 0 | Seed for the random spin of each texel's rays. Keep it fixed for reproducible bakes. |
 
 Read the report before using the map:
 
 - `buriedPct`: texels that sit inside another cube (the contact face of two parts). They are black and never seen. 0.3–0.4 is normal for a model built from abutting cubes.
 - `visibleMean`: mean AO of the rest. Around 0.7–0.85 for a character or machine with `--ground`. Under 0.6 means `--distance` is large for the model or parts are packed very tightly.
-- `cubes`, `meshTriangles`, `seconds`: cubes are tested as boxes and are fast (58 cubes, 171,000 baked texels, 48 rays: about 50 s; `--step 4 --rays 24`: 7 s). Mesh faces are tested per triangle and cost more: for meshes with thousands of faces start with `--step 4 --rays 24`.
+- `cubes`, `meshTriangles`, `seconds` report the scene size and elapsed bake time. Mesh faces are tested per triangle. For meshes with thousands of faces start with `--step 4 --rays 24`.
 
 What the bake needs from the model:
 
@@ -95,7 +96,7 @@ A licensed Substance install can also bake AO from an exported mesh, including f
 ## Combine and apply
 
 ```bash
-python scripts/ambient_occlusion.py apply --ao pbr/mech_model_ao.png --ao pbr/mech_texture_ao.png \
+node scripts/ambient_occlusion.mjs apply --ao pbr/mech_model_ao.png --ao pbr/mech_texture_ao.png \
   --albedo pbr/mech_worn.png --mer pbr/mech_worn_mer.png --floor 0.2 \
   --albedo-strength 0.4 --tint "#2a211c" --roughness-amount 0.15 --out pbr --name mech_final
 ```
@@ -119,8 +120,8 @@ Order in the pipeline: after detail and wear, on the final albedo and MER, with 
 The occlusion mask is also a cause for dirt: grime collects where rain and hands do not reach. Pass it as `--mask` to a noise-driven `wear` pass (see "Layering several passes" in [surface-detail-and-wear.md](surface-detail-and-wear.md)):
 
 ```bash
-python scripts/surface_detail.py noise --like pbr/mech_final.png --cells 14 --seed 51 --out pbr/grime.png
-python scripts/surface_detail.py wear --curvature pbr/grime.png --mask pbr/mech_final_occlusion_mask.png \
+node scripts/surface_detail.mjs noise --like pbr/mech_final.png --cells 14 --seed 51 --out pbr/grime.png
+node scripts/surface_detail.mjs wear --curvature pbr/grime.png --mask pbr/mech_final_occlusion_mask.png \
   --albedo pbr/mech_final.png --mer pbr/mech_final_mer.png --cavity-threshold 0.3 --cavity-softness 0.25 \
   --cavity-albedo 0.6 --cavity-color "#2b2118" --cavity-roughness 0.95 --out pbr --name mech_grimy
 ```
@@ -130,10 +131,10 @@ python scripts/surface_detail.py wear --curvature pbr/grime.png --mask pbr/mech_
 A 58-cube mech with one 1024 px atlas, Bedrock PBR target:
 
 ```bash
-A=scripts/ambient_occlusion.py
-python $A bake rusty_mech.bbmodel --out pbr/model_ao.png --ground          # buriedPct 0.38, visibleMean 0.75
-python $A height --height pbr/mech_worn_height.png --albedo pbr/mech_worn.png --radius 6 --out pbr/texture_ao.png
-python $A apply --ao pbr/model_ao.png --ao pbr/texture_ao.png --albedo pbr/mech_worn.png --mer pbr/mech_worn_mer.png \
+A=scripts/ambient_occlusion.mjs
+node $A bake rusty_mech.bbmodel --out pbr/model_ao.png --ground          # buriedPct 0.38, visibleMean 0.75
+node $A height --height pbr/mech_worn_height.png --albedo pbr/mech_worn.png --radius 6 --out pbr/texture_ao.png
+node $A apply --ao pbr/model_ao.png --ao pbr/texture_ao.png --albedo pbr/mech_worn.png --mer pbr/mech_worn_mer.png \
   --floor 0.2 --albedo-strength 0.4 --tint "#2a211c" --roughness-amount 0.15 --out pbr --name mech_final
 ```
 

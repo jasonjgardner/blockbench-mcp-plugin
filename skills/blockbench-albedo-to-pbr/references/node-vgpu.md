@@ -17,7 +17,7 @@ npx vgpu doctor                              # JSON verdict: adapter found, rend
 
 `vgpu` resolves a Dawn binary for the host (win32/x64, linux, darwin prebuilds; a downloadable prebuild as fallback). Machines without a GPU need the portable CPU renderer once: `npx vgpu install-software-renderer`, then pass `--gpu software`. `--gpu auto` (default) prefers hardware.
 
-Copy or reference the whole `scripts/` folder; the script loads `shaders/height-map.wgsl` and `shaders/normal-map.wgsl` relative to its own location.
+Copy or reference the whole `scripts/` folder; the script loads `shaders/height-map.wgsl`, `shaders/normal-map.wgsl` and `shaders/mer-map.wgsl` relative to its own location.
 
 ## Run
 
@@ -54,7 +54,7 @@ gpu.dispose();                                          // stops Dawn polling so
 
 ## Shaders
 
-Both files are self-contained (no `import`), so `readFileSync` is enough; shaders that import from `@vgpu/wgsl-std` would need `resolveShader()` from `@vgpu/wgsl/runtime` first.
+All three shaders are self-contained (no `import`), so `readFileSync` is enough; shaders that import from `@vgpu/wgsl-std` would need `resolveShader()` from `@vgpu/wgsl/runtime` first.
 
 - `height-map.wgsl`: `albedoTex → heightTex`, BT.601 or average luma, optional invert, albedo alpha carried in `.a`.
 - `normal-map.wgsl`: `heightTex → normalTex`, Sobel/Prewitt/Scharr with strength, `wrap` or clamp sampling, `alpha_threshold` island clamping, DirectX/OpenGL green. Transparent texels emit `(0.5, 0.5, 1, 1)`.

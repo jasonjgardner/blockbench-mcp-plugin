@@ -75,11 +75,11 @@ Minecraft multiplies some grayscale textures by a biome color at runtime. Import
 | `grass_top`, `tallgrass`, `fern`, `double_plant_grass_*`, `vine`, `reeds` (sugar cane) | Multiply by the grass color |
 | `leaves_oak`, `leaves_jungle`, `leaves_acacia`, `leaves_big_oak`, `mangrove_leaves` | Multiply by the foliage color. Use `--carried` or a `*_carried` file for pre-tinted green |
 | `leaves_birch`, `leaves_spruce` | Fixed Java tints: birch `#80A755`, spruce `#619961` |
-| `grass_side.tga`, `grass_side_snowed.tga` | **Alpha is a tint mask, not transparency.** Dirt pixels have alpha 0. Use `tint_texture.py --overlay`, or fetch the pre-composited `blocks/grass_side_carried` |
+| `grass_side.tga`, `grass_side_snowed.tga` | **Alpha is a tint mask, not transparency.** Dirt pixels have alpha 0. Use `node scripts/tint_texture.mjs --overlay`, or fetch the pre-composited `blocks/grass_side_carried` |
 | `water_still_grey`, `water_flow_grey` | Multiply by water color (Java default `#3F76E4`) |
 | `waterlily` | Atlas `tint_color` `#208030` |
 
-Plains colors (Java): grass `#91BD59`, foliage `#77AB2F`. For other biomes, fetch `colormap/grass` or `colormap/foliage` and sample it with `tint_texture.py --colormap <file> --temperature T --downfall D`, which uses Java's lookup: `x = (1-T)*255`, `y = (1-D*T)*255`. Common values: plains 0.8/0.4, forest 0.7/0.8, jungle 0.95/0.9, taiga 0.25/0.8, desert or savanna 2.0/0.0 (clamped to 1.0).
+Plains colors (Java): grass `#91BD59`, foliage `#77AB2F`. For other biomes, fetch `colormap/grass` or `colormap/foliage` and sample it with `node scripts/tint_texture.mjs --colormap <file> --temperature T --downfall D`, which uses Java's lookup: `x = (1-T)*255`, `y = (1-D*T)*255`. Common values: plains 0.8/0.4, forest 0.7/0.8, jungle 0.95/0.9, taiga 0.25/0.8, desert or savanna 2.0/0.0 (clamped to 1.0).
 
 ## 5. Animated (flipbook) textures
 

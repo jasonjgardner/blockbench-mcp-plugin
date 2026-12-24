@@ -1,11 +1,11 @@
-import { copyFile, lstat, mkdir, readdir, unlink } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { copyFile, lstat, mkdir, readdir, realpath, unlink } from "node:fs/promises";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { skillEntry } from "@modelcontextprotocol/server/ext/skills";
 import type { Skill } from "@modelcontextprotocol/server/ext/skills";
 
 const root = resolve(import.meta.dir, "..", "skills");
 const generated = join(root, "catalog.json");
-const excluded = new Set(["__pycache__", ".git", ".DS_Store", "catalog.json"]);
+const excluded = new Set(["node_modules", "__pycache__", ".git", ".DS_Store", "catalog.json"]);
 
 async function filesIn(directory: string, prefix = ""): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -34,8 +34,13 @@ function declaredName(text: string, path: string): string {
 
 /** Explicitly refresh the vendored snapshot; never depend on the source checkout at runtime. */
 async function refresh(source: string): Promise<void> {
-  const sourceRoot = resolve(source);
-  if (sourceRoot === root) throw new Error("The source must be a separate skills directory.");
+  const sourceRoot = await realpath(source);
+  await mkdir(root, { recursive: true });
+  // The stale-file cleanup below must never unlink the input of a pending copy.
+  const fromRoot = relative(await realpath(root), sourceRoot);
+  if (!isAbsolute(fromRoot) && fromRoot !== ".." && !fromRoot.startsWith(`..${sep}`)) {
+    throw new Error("The source must be outside the destination skills directory.");
+  }
   const copied = new Set<string>();
   const pending: Array<{ source: string; destination: string }> = [];
   for (const entry of await readdir(sourceRoot, { withFileTypes: true })) {
@@ -61,7 +66,6 @@ async function refresh(source: string): Promise<void> {
     }
     await skillEntry(name, files);
   }
-  await mkdir(root, { recursive: true });
   for (const file of await filesIn(root)) {
     if (file === "README.md" || copied.has(file)) continue;
     await unlink(join(root, ...file.split("/")));
@@ -73,10 +77,10 @@ async function refresh(source: string): Promise<void> {
   }
 }
 
-/** Generate a complete byte-preserving, portable payload using the SDK's skill-format validation. */
+/** Ship only discovery metadata. The SDK hashes the original file bytes before any decoding. */
 async function generate(): Promise<void> {
   const entries: Skill[] = [];
-  const files: Record<string, { blob: string; mimeType: string }> = {};
+  let fileCount = 0;
   for (const directory of await readdir(root, { withFileTypes: true })) {
     if (!directory.isDirectory()) continue;
     const skillRoot = join(root, directory.name);
@@ -87,24 +91,12 @@ async function generate(): Promise<void> {
     }
     const entry = await skillEntry(directory.name, bytes);
     entries.push(entry);
-    for (const [path, content] of Object.entries(bytes)) {
-      const uri = `skill://${directory.name}/${path.split("/").map(encodeURIComponent).join("/")}`;
-      const extension = path.split(".").at(-1)?.toLowerCase();
-      const mimeType = extension === "md" ? "text/markdown"
-        : extension === "json" ? "application/json"
-        : extension === "png" ? "image/png"
-        : extension === "jpg" || extension === "jpeg" ? "image/jpeg"
-        : extension === "svg" ? "image/svg+xml"
-        : extension === "pdf" ? "application/pdf"
-        : extension === "zip" ? "application/zip"
-        : "text/plain";
-      files[uri] = { blob: Buffer.from(content).toString("base64"), mimeType };
-    }
+    fileCount += Object.keys(bytes).length;
   }
   if (!entries.length) throw new Error("The vendored skills catalog is empty.");
   entries.sort((a, b) => a.uri.localeCompare(b.uri));
-  await Bun.write(generated, `${JSON.stringify({ entries, files }, null, 2)}\n`);
-  console.log(`Bundled ${entries.length} skills and ${Object.keys(files).length} files.`);
+  await Bun.write(generated, `${JSON.stringify({ entries }, null, 2)}\n`);
+  console.log(`Indexed ${entries.length} skills and ${fileCount} files.`);
 }
 
 const sourceIndex = Bun.argv.indexOf("--source");

@@ -1,20 +1,15 @@
 ---
 name: blockbench-albedo-to-pbr
-description: Derive height, tangent-space normal and packed MER (metalness, emissive, roughness) maps from an albedo/base-color texture for Blockbench PBR materials with PyPBR (Python) or vgpu + Dawn WebGPU (Node.js), optionally with Depth Anything V2 height; then add surface noise, curvature-masked edge wear and cavity dirt, and ambient occlusion from the height map or baked from the .bbmodel geometry. Use after a color texture exists (painted, imported, or from blockbench-gpt-image-textures) when a material needs normal, heightmap or MER channels or a Bedrock RTX texture_set, or should gain grain, weathering, chipped paint, worn edges, contact shadows or an AO map. Triggers on albedo to normal, normal map from texture, bump map, height map from albedo, MER map, roughness, metalness or emissive map, Depth Anything, PyPBR, vgpu, DirectX vs OpenGL normal, texture_set normal or heightmap, surface noise, grunge, curvature map or mask, cavity mask, edge wear, weathering, ambient occlusion, AO map, bake AO, ORM, LabPBR.
+description: Derive height, tangent-space normal and packed MER (metalness, emissive, roughness) maps from an albedo/base-color texture for Blockbench PBR materials using Node.js with vgpu and Dawn WebGPU, optionally with Depth Anything V2 height; then add surface noise, curvature-masked edge wear and cavity dirt, and ambient occlusion from the height map or baked from the .bbmodel geometry. Use after a color texture exists (painted, imported, or from blockbench-gpt-image-textures) when a material needs normal, heightmap or MER channels or a Bedrock RTX texture_set, or should gain grain, weathering, chipped paint, worn edges, contact shadows or an AO map. Triggers on albedo to normal, normal map from texture, bump map, height map from albedo, MER map, roughness, metalness or emissive map, Depth Anything, vgpu, DirectX vs OpenGL normal, texture_set normal or heightmap, surface noise, grunge, curvature map or mask, cavity mask, edge wear, weathering, ambient occlusion, AO map, bake AO, ORM, LabPBR.
 ---
 
 # Albedo to Normal and MER for Blockbench
 
-PBR channels are derived, not painted: albedo → height field → tangent-space normal, then metalness, emissive and roughness inferred from the albedo, the height and the normal's curvature and packed into one MER image. Two scripts share one CLI and the same maths; pick by runtime. Load [blockbench-use](../blockbench-use/SKILL.md) first for discovery and verification, and [blockbench-pbr-materials](../blockbench-pbr-materials/SKILL.md) to assign the results. This skill produces the image files only.
+PBR channels are derived, not painted: albedo → height field → tangent-space normal, then metalness, emissive and roughness inferred from the albedo, the height and the normal's curvature and packed into one MER image. Load [blockbench-use](../blockbench-use/SKILL.md) first for discovery and verification, and [blockbench-pbr-materials](../blockbench-pbr-materials/SKILL.md) to assign the results. This skill produces the image files only.
 
-| Runtime | Script | Install | Height estimation |
-|---|---|---|---|
-| Python | `scripts/albedo_to_normal.py` | `pip install pypbr` (+ `transformers` for depth) | Depth Anything V2 through transformers, CUDA when available |
-| Node.js | `scripts/albedo_to_normal.mjs` | `npm install vgpu pngjs` (+ `@huggingface/transformers` for depth) | Depth Anything V2 ONNX through transformers.js, CPU or WebGPU |
+Copy the scripts and their `shaders/` directory into a Node.js project. Install `pngjs` for all three scripts. For `scripts/albedo_to_normal.mjs`, also install `vgpu` and, for depth estimation only, `@huggingface/transformers`. See [Node setup and troubleshooting](references/node-vgpu.md).
 
-Both write `<name>_height.png` (grayscale, light = high), `<name>_normal.png` (RGB, opaque) and `<name>_mer.png` (R metalness, G emissive, B roughness) and print a JSON report. Runtime setup, API notes and troubleshooting: [references/python-pypbr.md](references/python-pypbr.md), [references/node-vgpu.md](references/node-vgpu.md). Node needs the script's `scripts/` folder reachable from a project that has the dependencies installed; Python only needs the packages.
-
-Two more scripts (Python, `numpy` + `Pillow` only) post-process those files and work on the output of either runtime: `scripts/surface_detail.py` adds noise and curvature-masked wear (step 5), and `scripts/ambient_occlusion.py` makes and applies AO maps (step 6).
+The converter writes `<name>_height.png` (grayscale, light = high), `<name>_normal.png` (RGB, opaque) and `<name>_mer.png` (R metalness, G emissive, B roughness) and prints a JSON report. Two optional Node scripts work without a GPU. Use `scripts/surface_detail.mjs` for noise and curvature-masked wear (step 5) and `scripts/ambient_occlusion.mjs` for AO (step 6).
 
 ## Workflow
 
@@ -38,11 +33,10 @@ Depth estimation sees a photo, not a tile: it returns a foreground-to-background
 
 ```bash
 # tiling 16x block, pronounced pixel relief
-python scripts/albedo_to_normal.py block.png --out ./pbr --wrap --strength 1
-node   scripts/albedo_to_normal.mjs block.png --out ./pbr --wrap --strength 1
+node scripts/albedo_to_normal.mjs block.png --out ./pbr --wrap --strength 1
 
 # entity/prop atlas with transparent gutters (islands isolated automatically)
-python scripts/albedo_to_normal.py goal_atlas.png --out ./pbr --strength 0.5
+node scripts/albedo_to_normal.mjs goal_atlas.png --out ./pbr --strength 0.5
 
 # HD tile from a painterly texture, depth-estimated, softened for smooth relief
 node scripts/albedo_to_normal.mjs planks.png --out ./pbr --height-source depth --high-pass 32 --seam offset --wrap --soften 1
@@ -65,7 +59,8 @@ node scripts/albedo_to_normal.mjs planks.png --out ./pbr --height-source depth -
 | `--rough-curvature W`, `--rough-height I`, `--rough-weights V,E,S`, `--rough-scale`, `--rough-bias` | 0.25, 0, 0.4/0.3/0.3, 1, 0 | Roughness terms: normal curvature (crevices rougher, ridges smoother), height influence, variance/edge/saturation weights, output remap. |
 | `--metal-brightness`, `--metal-saturation`, `--gold-hue`, `--copper-hue`, `--no-metal-clean` | 0.6, 0.15, 0.11–0.17, 0.03–0.10, clean on | Metal heuristic thresholds; the clean-up is a 3×3 majority vote against speckle. |
 | `--emissive-brightness`, `--emissive-saturation`, `--emissive-overbright`, `--emissive-softness` | 0.8, 0.5, 1 (off), 0 | Emissive thresholds, over-bright fallback, glow-edge anti-aliasing. |
-| Python `--depth-device`, `--material-folder`; Node `--depth-device`, `--depth-dtype`, `--gpu` | | Runtime specifics; see the references. |
+| `--material-folder DIR` | off | Also export albedo, height, normal and individual MER channels as PNGs. |
+| `--depth-device`, `--depth-dtype`, `--gpu` | cpu, fp32, auto | See [Node setup](references/node-vgpu.md). |
 
 MER inference is heuristic. Read [references/mer-inference.md](references/mer-inference.md) before tuning it: bright desaturated colours read as metal and bright saturated colours read as glow, which is wrong for wool, bone, snow, pale skin, yellow beaks and painted signs. Decide the material first, then choose `auto`, a uniform value or palette overrides per channel.
 
@@ -81,16 +76,16 @@ Derived maps are clean: one roughness across each flat area and no sign of use o
 
 ```bash
 # 128x painted steel panel tile, maps already in ./pbr from step 3
-S=scripts/surface_detail.py
-python $S curvature --normal pbr/panel_normal.png --wrap --radius 0,2 --out pbr/panel_curvature.png
-python $S noise --like panel.png --cells 8 --seed 3 --out pbr/grain.png
-python $S detail --noise pbr/grain.png --mer pbr/panel_mer.png --height pbr/panel_height.png \
+S=scripts/surface_detail.mjs
+node $S curvature --normal pbr/panel_normal.png --wrap --radius 0,2 --out pbr/panel_curvature.png
+node $S noise --like panel.png --cells 8 --seed 3 --out pbr/grain.png
+node $S detail --noise pbr/grain.png --mer pbr/panel_mer.png --height pbr/panel_height.png \
   --roughness-amount 0.12 --height-amount 0.02 --out pbr --name panel_detail
-python $S wear --curvature pbr/panel_curvature.png --albedo panel.png \
+node $S wear --curvature pbr/panel_curvature.png --albedo panel.png \
   --mer pbr/panel_detail_mer.png --height pbr/panel_detail_height.png \
   --edge-albedo 0.9 --edge-color "#b9bcc0" --edge-metal 1 --edge-roughness 0.3 --edge-depth 0.03 \
   --cavity-roughness 0.9 --out pbr --name panel_worn
-python scripts/albedo_to_normal.py pbr/panel_worn.png --out pbr --name panel_worn --wrap \
+node scripts/albedo_to_normal.mjs pbr/panel_worn.png --out pbr --name panel_worn --wrap \
   --height-source file --height-file pbr/panel_worn_height.png --no-mer --no-height
 ```
 
@@ -113,13 +108,13 @@ Read [references/surface-detail-and-wear.md](references/surface-detail-and-wear.
 
 ### 6. Add ambient occlusion (optional)
 
-AO is the soft shadow where surfaces face each other. `scripts/ambient_occlusion.py` makes it from two sources, which multiply together:
+AO is the soft shadow where surfaces face each other. `scripts/ambient_occlusion.mjs` makes it from two sources, which multiply together:
 
 ```bash
-A=scripts/ambient_occlusion.py
-python $A bake model.bbmodel --out pbr/model_ao.png --ground          # how the model's parts shade each other
-python $A height --height pbr/atlas_worn_height.png --albedo pbr/atlas_worn.png --out pbr/texture_ao.png   # relief in the texture
-python $A apply --ao pbr/model_ao.png --ao pbr/texture_ao.png --albedo pbr/atlas_worn.png --mer pbr/atlas_worn_mer.png \
+A=scripts/ambient_occlusion.mjs
+node $A bake model.bbmodel --out pbr/model_ao.png --ground          # how the model's parts shade each other
+node $A height --height pbr/atlas_worn_height.png --albedo pbr/atlas_worn.png --out pbr/texture_ao.png   # relief in the texture
+node $A apply --ao pbr/model_ao.png --ao pbr/texture_ao.png --albedo pbr/atlas_worn.png --mer pbr/atlas_worn_mer.png \
   --floor 0.2 --albedo-strength 0.4 --roughness-amount 0.15 --out pbr --name atlas_final
 ```
 
@@ -161,22 +156,18 @@ Look at the lit model with `capture_screenshot` from at least two angles and at 
 ## What to expect
 
 - Luminance height is an artistic proxy: painted highlights become bumps and painted shadows become pits. It is the right choice for stylised and pixel art, and wrong for photo-sourced textures.
-- Depth estimation on textures is relief-plausible, not measured. Expect per-run variation between the PyTorch and ONNX model conversions and treat `--flatten` / `--high-pass` / `--seam` as required cleanup for tiles.
-- Both runtimes produce byte-identical heights from the same luminance input, normals within two levels of each other from the same height, and MER within three levels on roughness with identical metal masks.
+- Depth estimation on textures is relief-plausible, not measured. Treat `--flatten` / `--high-pass` / `--seam` as required cleanup for tiles.
 - MER inference is colour and shape heuristics, not material recognition. Expect false metal on pale desaturated areas and false glow on bright saturated ones; the report makes both visible and the overrides fix them without painting.
-- PyPBR's own `compute_normal_from_height` (0.1.0b5) zero-pads borders and flips X, so the Python script derives the normal itself and uses PyPBR for the material object, folder I/O and follow-up operations.
 - Node resolves `vgpu`, `pngjs` and the shaders from the script's location; without a GPU, run `npx vgpu install-software-renderer` once and pass `--gpu software`.
 
 ## Resources
 
-- [references/height-processing.md](references/height-processing.md): the height and normal pipeline stage by stage, depth shaping, kernel maths, conventions, report fields, runtime parity.
+- [references/height-processing.md](references/height-processing.md): the height and normal pipeline stage by stage, depth shaping, kernel maths, conventions, report fields.
 - [references/mer-inference.md](references/mer-inference.md): how metalness, emissive and roughness are inferred, every MER flag, overrides, the MER report and the checks to run.
 - [references/surface-detail-and-wear.md](references/surface-detail-and-wear.md): noise types and scales, detail amounts, curvature sources and radius, wear mask maths, channel responses by material, checks and pitfalls.
 - [references/ambient-occlusion.md](references/ambient-occlusion.md): texture AO from height, model AO baked from the `.bbmodel`, where AO goes per target, combining and applying, ORM and LabPBR packing, checks and pitfalls.
-- [references/python-pypbr.md](references/python-pypbr.md): install, PyPBR material API and quirks, Depth Anything through transformers.
 - [references/node-vgpu.md](references/node-vgpu.md): install, vgpu compute/texture API used by the script, WGSL notes, transformers.js depth in Node.
-- `scripts/albedo_to_normal.py`: Python pipeline (torch + PyPBR, optional transformers).
 - `scripts/albedo_to_normal.mjs`: Node pipeline (vgpu + Dawn, pngjs, optional transformers.js).
-- `scripts/surface_detail.py`: noise, detail, curvature and wear post-processing (numpy + Pillow); `surface_detail.test.mjs` is its `bun test` suite.
-- `scripts/ambient_occlusion.py`: AO from a height map, AO baked from a `.bbmodel`, and apply/pack (numpy + Pillow, imports `surface_detail.py`); `ambient_occlusion.test.mjs` is its `bun test` suite.
+- `scripts/surface_detail.mjs`: noise, detail, curvature and wear post-processing (pngjs). `surface_detail.test.mjs` is its `bun test` suite.
+- `scripts/ambient_occlusion.mjs`: AO from a height map, AO baked from a `.bbmodel`, and apply/pack (pngjs). `ambient_occlusion.test.mjs` is its `bun test` suite.
 - `scripts/shaders/height-map.wgsl`, `normal-map.wgsl`, `mer-map.wgsl`: the GPU passes; also readable as the reference maths.

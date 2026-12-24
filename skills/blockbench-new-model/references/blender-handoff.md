@@ -1,6 +1,6 @@
 # Blender Handoff and Render Deliverable
 
-Drive Blender with background processes: `blender -b [file.blend] --python script.py -- <args>`. Put results on stdout with `print(json.dumps(...))`. Never render inside an open Blender editor; a crash there loses unsaved work. Save the `.blend` from the script.
+The render worker uses Blender’s built-in Python interpreter for its `bpy` scene and Cycles device APIs. No system Python installation is needed. Run Blender in the background with `blender -b [file.blend] --python script.py -- <args>`. Put results on stdout with `print(json.dumps(...))`. Never render inside an open Blender editor; a crash there loses unsaved work. Save the `.blend` from the script.
 
 ## Find the tools
 

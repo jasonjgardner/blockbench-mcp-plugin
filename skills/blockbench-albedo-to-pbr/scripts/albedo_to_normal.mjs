@@ -73,6 +73,7 @@ const { values: opts, positionals } = parseArgs({
     wrap: { type: "boolean", default: false },
     "alpha-threshold": { type: "string", default: "8" },
     "no-height": { type: "boolean", default: false },
+    "material-folder": { type: "string" },
     "no-mer": { type: "boolean", default: false },
     metal: { type: "string", default: "auto" },
     emissive: { type: "string", default: "auto" },
@@ -99,7 +100,7 @@ const { values: opts, positionals } = parseArgs({
 
 if (opts.help || positionals.length !== 1) {
   console.error(`usage: node albedo_to_normal.mjs <albedo.png> [--out DIR] [--name NAME]
-  --height-source luminance|depth|file   --height-file PATH
+  --height-source luminance|depth|file   --height-file PATH   --material-folder DIR
   --luma bt601|average   --invert-height
   --depth-model small|base|large   --depth-device cpu|webgpu   --depth-dtype fp32|fp16|q8
   --flatten 0..1 (depth default 1)   --high-pass TEXELS   --normalize|--no-normalize
@@ -112,7 +113,7 @@ if (opts.help || positionals.length !== 1) {
        --rough-weights VAR,EDGE,SAT   --rough-curvature W   --rough-height -1..1   --rough-scale F --rough-bias F
        --emissive-brightness 0.8 --emissive-saturation 0.5 --emissive-overbright 1 --emissive-softness 0..1
        --palette "#RRGGBB=m,e,r;#RRGGBB=-,-,0.9"   (per-colour overrides; '-' keeps the inferred value)`);
-  process.exit(positionals.length === 1 ? 0 : 2);
+  process.exit(opts.help ? 0 : 2);
 }
 
 const num = (value, fallback) => {
@@ -159,7 +160,7 @@ const grayToRgba = (field, alpha) => {
 };
 
 // ---------------------------------------------------------------------------
-// Height shaping (pure CPU, mirrors the Python script)
+// Height shaping (pure CPU)
 // ---------------------------------------------------------------------------
 
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
@@ -635,6 +636,7 @@ const albedoPath = resolve(positionals[0]);
 if (!existsSync(albedoPath)) fail(`albedo not found: ${albedoPath}`);
 const { width, height, rgba } = readPng(albedoPath);
 const outDir = resolve(opts.out ?? dirname(albedoPath));
+const materialFolder = opts["material-folder"] ? resolve(opts["material-folder"]) : null;
 const name = opts.name ?? basename(albedoPath, extname(albedoPath));
 mkdirSync(outDir, { recursive: true });
 
@@ -675,6 +677,13 @@ try {
   const normalRgba = await normalFromHeightGpu(gpu, heightRgba, width, height);
   const normalPath = join(outDir, `${name}_normal.png`);
   writePng(normalPath, width, height, normalRgba);
+  if (materialFolder) {
+    mkdirSync(materialFolder, { recursive: true });
+    const colorPath = join(materialFolder, "albedo.png");
+    if (colorPath !== albedoPath) writePng(colorPath, width, height, rgba);
+    writePng(join(materialFolder, "height.png"), width, height, grayToRgba(field));
+    writePng(join(materialFolder, "normal.png"), width, height, normalRgba);
+  }
 
   let merPath = null;
   let merReport = null;
@@ -686,6 +695,16 @@ try {
     const { bytes: merRgba, overridden } = applyMerOverrides(inferred, rgba, alpha, threshold, uniforms, palette);
     merPath = join(outDir, `${name}_mer.png`);
     writePng(merPath, width, height, merRgba);
+    if (materialFolder) {
+      // Split the final packed bytes so palette and uniform overrides carry through.
+      for (const [channel, label] of ["metallic", "emissive", "roughness"].entries()) {
+        const data = Buffer.alloc(width * height);
+        for (let i = 0; i < data.length; i++) data[i] = merRgba[4 * i + channel];
+        writeFileSync(join(materialFolder, `${label}.png`), PNG.sync.write(
+          { width, height, data }, { inputColorType: 0, colorType: 0, inputHasAlpha: false },
+        ));
+      }
+    }
     merReport = {
       ...merStats(merRgba, alpha, threshold),
       paletteEntries: palette.length,
@@ -705,6 +724,7 @@ try {
         height: opts["no-height"] ? null : heightPath,
         normal: normalPath,
         mer: merPath,
+        materialFolder,
         settings: {
           operator: opts.operator,
           strength: num(opts.strength, 0.5),

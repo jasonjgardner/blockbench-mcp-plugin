@@ -1,15 +1,13 @@
-/** Run with `bun test <this file>`; Python 3.10+ with numpy and Pillow must be available. */
-import { afterAll, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+/** Run with `bun test` after installing project dependencies. */
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PNG } from "pngjs";
 
 const workspace = mkdtempSync(join(tmpdir(), "blockbench-ambient-occlusion-test-"));
-const script = fileURLToPath(new URL("./ambient_occlusion.py", import.meta.url));
-const python = process.env.PYTHON ?? "python";
-/** Each check spawns Python; a cold interpreter with numpy takes a few hundred milliseconds. */
-setDefaultTimeout(60_000);
+const script = fileURLToPath(new URL("./ambient_occlusion.mjs", import.meta.url));
 
 afterAll(() => {
   const target = resolve(workspace);
@@ -19,46 +17,39 @@ afterAll(() => {
   rmSync(target, { recursive: true, force: true });
 });
 
-/** Execute Python without shell interpolation. */
-function runPython(args, input = "") {
-  return Bun.spawnSync([python, ...args], { stdin: Buffer.from(input), env: process.env });
+function invoke(...args) {
+  return Bun.spawnSync(["node", script, ...args]);
 }
 
-/** Run the script and parse its JSON report; throws with stderr on failure. */
 function run(...args) {
-  const result = runPython([script, ...args]);
+  const result = invoke(...args);
   if (result.exitCode !== 0) throw new Error(result.stderr.toString());
   return JSON.parse(result.stdout.toString());
 }
 
-/** Evaluate a numpy/Pillow snippet that prints JSON; `spec` arrives on stdin. */
-function evaluate(code, spec = {}) {
-  const result = runPython(["-c", `import json, sys\nimport numpy as np\nfrom PIL import Image\nspec = json.load(sys.stdin)\n${code}`], JSON.stringify(spec));
-  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
-  const text = result.stdout.toString().trim();
-  return text ? JSON.parse(text) : undefined;
-}
-
-/** RGBA values at [x, y] points. */
 function pixels(path, points) {
-  return evaluate(`
-a = np.asarray(Image.open(spec["path"]).convert("RGBA"))
-print(json.dumps([a[y, x].tolist() for x, y in spec["points"]]))`, { path, points });
+  const { data, width } = PNG.sync.read(readFileSync(path));
+  return points.map(([x, y]) => {
+    const offset = 4 * (x + y * width);
+    return [...data.subarray(offset, offset + 4)];
+  });
 }
 
-/** Gray level at [x, y] points. */
 const grays = (path, points) => pixels(path, points).map(pixel => pixel[0]);
 
-/** Write a solid-colour PNG, optionally with a transparent band over the first columns. */
-function solid(name, size, colour, transparentColumns = 0) {
+function fixture(name, size, colourAt) {
   const path = join(workspace, name);
-  evaluate(`
-a = np.zeros((spec["size"], spec["size"], len(spec["colour"])), np.uint8)
-a[...] = spec["colour"]
-if spec["gutter"]:
-    a[:, :spec["gutter"], 3] = 0
-Image.fromarray(a[..., 0] if a.shape[2] == 1 else a).save(spec["path"])`, { path, size, colour, gutter: transparentColumns });
+  const png = new PNG({ width: size, height: size });
+  for (let i = 0; i < size * size; i++) {
+    const [r, g = r, b = r, a = 255] = colourAt(i % size, Math.floor(i / size));
+    png.data.set([r, g, b, a], i * 4);
+  }
+  writeFileSync(path, PNG.sync.write(png));
   return path;
+}
+
+function solid(name, size, colour, transparentColumns = 0) {
+  return fixture(name, size, x => x < transparentColumns ? [...colour.slice(0, 3), 0] : colour);
 }
 
 const OFF = { uv: [0, 0, 0, 0], texture: null };
@@ -89,11 +80,7 @@ function bake(file, points, ...extra) {
 }
 
 test("height AO darkens the foot of a plateau and leaves open and raised texels white", () => {
-  const height = join(workspace, "plateau.png");
-  evaluate(`
-h = np.full((32, 32), 50, np.uint8)
-h[8:24, 8:24] = 200
-Image.fromarray(h).save(spec["path"])`, { path: height });
+  const height = fixture("plateau.png", 32, (x, y) => [x >= 8 && x < 24 && y >= 8 && y < 24 ? 200 : 50]);
   const out = join(workspace, "plateau_ao.png");
   const report = run("height", "--height", height, "--out", out);
   const [foot, far, top, rim] = grays(out, [[7, 16], [0, 0], [16, 16], [8, 16]]);
@@ -107,11 +94,7 @@ Image.fromarray(h).save(spec["path"])`, { path: height });
 });
 
 test("height AO ignores texels outside the UV islands", () => {
-  const height = join(workspace, "ramp.png");
-  evaluate(`
-h = np.full((32, 32), 40, np.uint8)
-h[:, :4] = 255
-Image.fromarray(h).save(spec["path"])`, { path: height });
+  const height = fixture("ramp.png", 32, x => [x < 4 ? 255 : 40]);
   const albedo = solid("gutter_albedo.png", 32, [120, 120, 120, 255], 4);
   const plain = join(workspace, "ramp_plain.png");
   const masked = join(workspace, "ramp_masked.png");
@@ -119,6 +102,17 @@ Image.fromarray(h).save(spec["path"])`, { path: height });
   run("height", "--height", height, "--albedo", albedo, "--out", masked);
   expect(grays(plain, [[4, 16]])[0]).toBeLessThan(255);
   expect(grays(masked, [[4, 16], [1, 16]])).toEqual([255, 255]);
+});
+
+test("height AO crosses a tile seam only with --wrap", () => {
+  const height = fixture("tile.png", 8, x => [x === 0 ? 255 : 0]);
+  const out = join(workspace, "tile_ao.png");
+  const command = ["height", "--height", height, "--out", out, "--radius", "1", "--directions", "4"];
+  run(...command);
+  expect(grays(out, [[7, 4]])).toEqual([255]);
+  run(...command, "--wrap");
+  // One horizon at slope 4 blocks 16/17 of that direction.
+  expect(grays(out, [[7, 4]])).toEqual([195]);
 });
 
 test("bake shades the floor toward a wall and marks the covered strip as buried", () => {
@@ -225,9 +219,9 @@ test("bake writes one frame for a flipbook texture and rejects impossible settin
   expect(report.size).toEqual([32, 32]);
   expect(levels[0]).toBe(0);
 
-  const refused = runPython([script, "bake", file, "--out", join(workspace, "never.png"), "--rays", "0"]);
+  const refused = invoke("bake", file, "--out", join(workspace, "never.png"), "--rays", "0");
   expect(refused.exitCode).not.toBe(0);
-  expect(refused.stderr.toString()).not.toContain("Traceback");
+  expect(refused.stderr.toString()).toContain("--rays");
 });
 
 test("bake upsamples a coarser grid to the texture size", () => {
@@ -258,6 +252,16 @@ test("apply multiplies maps, honours the floor and edits only island texels", ()
   expect(pixels(report.outputs.labpbr, [[16, 16]])[0].slice(0, 3)).toEqual([128, 128, 102]);
 });
 
+test("apply packs a resampled height in LabPBR alpha, preserving the normal's red and green", () => {
+  const ao = solid("depth_ao.png", 4, [92]);
+  const normal = solid("depth_normal.png", 4, [116, 125, 255]);
+  const height = fixture("depth_height.png", 2, x => [x * 200]);
+  const report = run("apply", "--ao", ao, "--normal", normal, "--height", height);
+  expect(pixels(report.outputs.labpbr, [[0, 1], [1, 1], [2, 1], [3, 1]])).toEqual([
+    [116, 125, 92, 0], [116, 125, 92, 50], [116, 125, 92, 150], [116, 125, 92, 200],
+  ]);
+});
+
 test("apply with only AO maps writes the combined map, and no command overwrites an input", () => {
   const ao = solid("solo_ao.png", 32, [64]);
   const report = run("apply", "--ao", ao, "--out", join(workspace, "solo"));
@@ -269,14 +273,14 @@ test("apply with only AO maps writes the combined map, and no command overwrites
     ["apply", "--ao", ao, "--out", workspace, "--name", "solo"],
     ["height", "--height", ao, "--out", ao],
     ["bake", file, "--out", file],
-  ].map(args => runPython([script, ...args]));
+  ].map(args => invoke(...args));
   expect(attempts.map(result => result.exitCode === 0)).toEqual([false, false, false]);
   expect(attempts.every(result => result.stderr.toString().includes("overwrite an input"))).toBe(true);
   expect(grays(ao, [[3, 3]])).toEqual([64]);
 
   const empty = solid("empty_albedo.png", 32, [200, 200, 200, 0]);
-  const nothing = runPython([script, "apply", "--ao", ao, "--albedo", empty, "--albedo-strength", "0.5", "--out", join(workspace, "empty"), "--name", "empty"]);
+  const nothing = invoke("apply", "--ao", ao, "--albedo", empty, "--albedo-strength", "0.5", "--out", join(workspace, "empty"), "--name", "empty");
   expect(nothing.exitCode).not.toBe(0);
-  expect(nothing.stderr.toString()).not.toContain("Traceback");
+  expect(nothing.stderr.toString()).toContain("--alpha-threshold");
   expect(Bun.file(join(workspace, "empty", "empty_ao.png")).size).toBe(0);
 });

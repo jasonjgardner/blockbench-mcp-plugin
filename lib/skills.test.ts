@@ -9,6 +9,15 @@ import { createServer } from "@/server/server";
 import { createHeadlessServer } from "@/headless/server";
 import { ModelStore } from "@/headless/document/store";
 import { BbRenderer } from "@/headless/render/bb-render";
+import catalog from "@/skills/catalog.json";
+
+test("the bundled skill index contains discovery metadata only", () => {
+  expect(Object.keys(catalog)).toEqual(["entries"]);
+  for (const entry of catalog.entries) {
+    expect(Object.keys(entry).sort()).toEqual(["frontmatter", "resources", "uri"]);
+    for (const file of entry.resources) expect(Object.keys(file).sort()).toEqual(["digest", "size", "uri"]);
+  }
+});
 
 const factories = {
   desktop: () => createServer(),
@@ -41,7 +50,7 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
       expect(listing.invalid).toEqual([]);
       expect(listing).toMatchObject({ ttlMs: 300_000, cacheScope: "public" });
       expect(listing.skills.some(entry => entry.uri === "skill://blockbench-plugins/SKILL.md")).toBe(true);
-      let fileCount = 0;
+      const servedFiles = new Set<string>();
       for (const entry of listing.skills) {
         expect((await skills.get(entry.uri)).skill).toEqual(entry);
         const resource = await skills.read(entry);
@@ -52,16 +61,23 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
         expect(entry.resources.reduce((sum, file) => sum + file.size, 0)).toBeLessThanOrEqual(16_777_216);
         for (const file of entry.resources) {
           expect(file.uri).not.toContain("__pycache__");
+          expect(file.uri).not.toContain("/node_modules/");
           const read = await skills.read(entry, file.uri);
           const path = file.uri.slice("skill://".length).split("/").map(decodeURIComponent);
           const vendored = new Uint8Array(await Bun.file(join(import.meta.dir, "..", "skills", ...path)).arrayBuffer());
           expect(read.bytes).toEqual(vendored);
           expect(read.bytes.byteLength).toBe(file.size);
           expect(`sha256:${createHash("sha256").update(read.bytes).digest("hex")}`).toBe(file.digest);
-          fileCount++;
+          servedFiles.add(path.join("/"));
         }
       }
-      expect(fileCount).toBe(73);
+      // Catch new, deleted or renamed files even if the checked-in catalog was not regenerated.
+      const sourceFiles = new Bun.Glob("blockbench-*/**/*").scanSync({
+        cwd: join(import.meta.dir, "..", "skills"), onlyFiles: true,
+      });
+      const expected = [...sourceFiles].map(path => path.replaceAll("\\", "/"))
+        .filter(path => !/(^|\/)(node_modules|__pycache__|catalog\.json)(\/|$)|\.pyc$/.test(path));
+      expect([...servedFiles].sort()).toEqual(expected.sort());
       const legacyResources = await client.listResources();
       expect(legacyResources.resources.filter(resource => resource.uri.startsWith("skill://"))).toHaveLength(15);
     } finally {

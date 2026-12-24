@@ -102,7 +102,7 @@ Use `--width/--height` from `layout.json` `image_size`. `--background transparen
 Skip this step when `texel_scale` is 1. Otherwise sample the centre of each texel block with nearest-neighbour and snap alpha for pixel art:
 
 ```bash
-python scripts/resize_to_atlas.py output/alpaca_<ts>.png output/alpaca_64.png --width 64 --height 64 --alpha-threshold 128
+node scripts/resize_to_atlas.mjs output/alpaca_<ts>.png output/alpaca_64.png --width 64 --height 64 --alpha-threshold 128
 ```
 
 Use `--sample average` for painterly high-resolution atlases, and `--crop X Y W H` to cut a padded canvas back to the atlas aspect first.
@@ -133,8 +133,8 @@ Once the color atlas is final, derive its normal, height and MER maps with [albe
 
 ## Resources
 
-- [references/fal-api.md](references/fal-api.md): endpoints, parameters, sizes, pricing, transparency, curl/Node/Python recipes, edit endpoint.
+- [references/fal-api.md](references/fal-api.md): endpoints, parameters, sizes, pricing, transparency, curl/Node recipes, edit endpoint.
 - [references/uv-layout-prompting.md](references/uv-layout-prompting.md): prompt template, how to describe box-UV nets, per-face rectangles and mesh islands, worked examples for Bedrock entity, Java block and Generic Model targets.
 - `scripts/uv_layout_prompt.mjs`: inspection JSON to canvas size and pixel regions.
 - `scripts/fal_gpt_image.mjs`: call Flare or Sunburst (text-to-image or edit), save results.
-- `scripts/resize_to_atlas.py`: nearest-neighbour or box downscale to atlas size, optional crop and alpha snap (needs Pillow).
+- `scripts/resize_to_atlas.mjs`: nearest-neighbour or box downscale to atlas size, optional crop and alpha snap (run from a Node.js project with `npm install pngjs`).

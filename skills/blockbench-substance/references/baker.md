@@ -26,7 +26,7 @@ The baker **creates** `--output_path` if missing (unlike `sbsrender`).
    - give every face its own rectangle (explicit UVs via `place_cube` face UVs / `modify_cube`, or Blockbench's *Create Texture → Template* with *Rearrange UV* in the UI, or unique mesh UVs via `auto_uv_mesh`/`set_mesh_uv`);
    - check `substance3d_baker info` (`Contained within unit square: 1`, `UV tiles 0x0`) and inspect the exported `vt` values or `get_cube_uv`.
    - Tiling block textures (every face samples the same 16×16) are not bake targets. Bake entities, props and atlases, or bake for a *mask* you later apply by hand.
-5. **Texture size**: bake at 8–16× the final texel density (256–1024 px for a 64 px atlas), then shrink with `prep_maps.py convert --size 64 --filter box`. A direct 16 px bake aliases, and padding bleeds across tiny islands.
+5. **Texture size**: bake at 8–16× the final texel density (256–1024 px for a 64 px atlas), then shrink with `prep_maps.mjs convert --size 64 --filter box`. A direct 16 px bake aliases, and padding bleeds across tiny islands.
 
 ## Bakers
 
@@ -80,14 +80,14 @@ B="C:/Program Files/Adobe/Adobe Substance 3D Designer/substance3d_baker.exe"
 "$B" Normal.Raytraced model_low.obj --high_scene_paths model_high.obj --output_texture_orientation directx \
   --projection.max_height 0.05 --projection.max_depth 0.05 --output_size 1024,1024 --output_path bake
 
-python scripts/prep_maps.py convert bake/*.png --out bake/64 --size 64
+node scripts/prep_maps.mjs convert bake/*.png --out bake/64 --size 64
 ```
 
 ## Reading the results
 
 - Bake space matches Blockbench's texture space: UV (0,0) is the top-left texel, so face rectangles land where `get_cube_uv` reports them. Verified by baking a three-cube pedestal.
-- An AO bake goes through `ambient_occlusion.py apply --ao` from [albedo to PBR](../../blockbench-albedo-to-pbr/references/ambient-occlusion.md) after the same shrink. For cube and mesh models without a high-poly source, that script's own `bake` reads the `.bbmodel` directly and needs no Substance install.
-- A curvature bake drives edge wear without Painter: shrink it to the atlas size with `prep_maps.py convert --size`, then pass it to `surface_detail.py wear --curvature` from [albedo to PBR](../../blockbench-albedo-to-pbr/references/surface-detail-and-wear.md). It uses the same encoding (0.5 gray flat, light convex, dark concave) and reads 16-bit files as they are.
+- An AO bake goes through `ambient_occlusion.mjs apply --ao` from [albedo to PBR](../../blockbench-albedo-to-pbr/references/ambient-occlusion.md) after the same shrink. For cube and mesh models without a high-poly source, that script's own `bake` reads the `.bbmodel` directly and needs no Substance install.
+- A curvature bake drives edge wear without Painter: shrink it to the atlas size with `prep_maps.mjs convert --size`, then pass it to `surface_detail.mjs wear --curvature` from [albedo to PBR](../../blockbench-albedo-to-pbr/references/surface-detail-and-wear.md). It uses the same encoding (0.5 gray flat, light convex, dark concave) and reads 16-bit files as they are.
 - Everything outside UV islands is diffusion fill; ignore it.
 - AO on a correct layout shows contact shadows (for example the column footprint on a base top). A single smeared rectangle means overlapping UVs.
-- Inspect with numpy after scaling (`/257` for 16-bit), never with `PIL.Image.convert("L")`, which clips 16-bit data to 255 (the map looks solid white).
+- Inspect the 8-bit PNG from `prep_maps.mjs convert`. It scales 16-bit values by 1/257 so bright areas retain their gradients.

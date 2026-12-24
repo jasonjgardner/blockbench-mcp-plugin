@@ -1,6 +1,6 @@
 # fal.ai GPT Image 2.5 API reference
 
-Contents: endpoints · auth · parameters · image sizes · transparency · response · pricing · recipes (curl, Node, Python) · edit endpoint · gotchas. Checked against fal.ai model pages on 2026-09-13.
+Contents: endpoints · auth · parameters · image sizes · transparency · response · pricing · recipes (curl and Node) · edit endpoint · gotchas. Checked against fal.ai model pages on 2026-09-13.
 
 ## Endpoints
 
@@ -44,7 +44,7 @@ Same as above plus:
 | `mask_url` | no | black/white image; white = repaint, black = keep |
 | `image_size` | no | default `auto` (matches the first reference) |
 
-Edit "changes only what's asked, keeping subject, composition, and background intact" per fal. Reference URLs must be direct, public image URLs: a previous fal output URL, fal storage (`fal.storage.upload` in the JS client, `fal_client.upload_file` in Python), or any public host.
+Edit "changes only what's asked, keeping subject, composition, and background intact" per fal. Reference URLs must be direct, public image URLs: a previous fal output URL, fal storage (`fal.storage.upload` in the JS client), or any public host.
 
 ## Custom image sizes
 
@@ -115,22 +115,15 @@ const res = await fetch("https://fal.run/openai/gpt-image-2.5/sunburst/text-to-i
   headers: { Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" },
   body: JSON.stringify({ prompt, image_size: { width: 1024, height: 1024 }, quality: "medium", background: "transparent" }),
 });
+if (!res.ok) throw new Error(await res.text());
 const { images } = await res.json();
+const image = await fetch(images[0].url);
+if (!image.ok) throw new Error(`Download failed (${image.status})`);
+const { writeFile } = await import("node:fs/promises");
+await writeFile("out.png", new Uint8Array(await image.arrayBuffer()));
 ```
 
 `scripts/fal_gpt_image.mjs` wraps this with argument parsing, `.env` lookup, edit support and file saving.
-
-### Python (requests)
-
-```python
-import os, requests
-r = requests.post("https://fal.run/openai/gpt-image-2.5/flare/text-to-image",
-    headers={"Authorization": f"Key {os.environ['FAL_KEY']}"},
-    json={"prompt": prompt, "image_size": {"width": 1024, "height": 1024},
-          "quality": "medium", "background": "transparent"})
-url = r.json()["images"][0]["url"]
-open("out.png", "wb").write(requests.get(url).content)
-```
 
 ### Edit with a UV template as reference
 

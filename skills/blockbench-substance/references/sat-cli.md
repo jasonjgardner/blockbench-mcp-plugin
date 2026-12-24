@@ -21,16 +21,15 @@ Official reference: <https://adobedocs.github.io/substance-automation-toolkit/py
 | `sbsupdater` | old `.sbs` → current `.sbs` format | Designer, SAT |
 | `sbsmutator` | edit/instantiate/export/inspect `.sbs` | SAT only |
 | `substance3d_baker` | 3D scene → mesh maps. See [baker.md](baker.md) | Designer, SAT |
-| `pysbs` Python API | author `.sbs` programmatically | SAT only |
 
-Designer's install folder (`C:\Program Files\Adobe\Adobe Substance 3D Designer\` on Windows) holds the four bundled executables and is not on PATH by default. `scripts/sat_locate.py` finds them.
+Designer's install folder (`C:\Program Files\Adobe\Adobe Substance 3D Designer\` on Windows) holds the four bundled executables and is not on PATH by default. `scripts/sat_locate.mjs` finds them.
 
 ## Shell and path rules
 
 - Pass **native Windows paths** (`C:/Program Files/...` or `C:\...`) to the executables. From Git Bash, `/c/Program Files/...` passed as an *argument* (for example inside `--alias sbs://...`) fails with `Fail to add alias`.
 - Quote `$`-prefixed identifiers in POSIX shells and PowerShell: `--set-value '$outputsize@4,4'`. Unquoted, the shell expands `$outputsize` to nothing.
 - Vector values are comma-separated with no spaces: `--set-value 'Tint@0.8,0.2,0.1,1'`.
-- The Vulkan/GPU device log is printed on **stdout** as `[timestamp] [info] ...` lines before the JSON report. Do not `json.loads` stdout directly: start at the first line that is exactly `[` (as `sat_render.py` does) or pass `--no-report`.
+- The Vulkan/GPU device log is printed on **stdout** as `[timestamp] [info] ...` lines before the JSON report. Do not `JSON.parse` stdout directly: start at the first line that is exactly `[` (as `sat_render.mjs` does) or pass `--no-report`.
 
 ## sbsrender
 
@@ -71,7 +70,7 @@ Base parameters, set with `--set-value`:
 |---|---|---|
 | `$outputsize` | `<log2 w>,<log2 h>` | **log2**, not pixels: `4,4` = 16×16, `9,9` = 512×512, `4,5` = 16×32. Verified: `4,4` writes 16×16 PNGs. |
 | `$randomseed` | int | Variation. Rendering is deterministic for a fixed seed. |
-| `$normalformat` | `0` DirectX, `1` OpenGL | Only exists when the graph exposes it, and the graph decides what it does. One tested legacy graph inverted **red**, not green. Compare both renders before trusting it; otherwise flip green with `prep_maps.py convert --flip-green`. |
+| `$normalformat` | `0` DirectX, `1` OpenGL | Only exists when the graph exposes it, and the graph decides what it does. One tested legacy graph inverted **red**, not green. Compare both renders before trusting it; otherwise flip green with `prep_maps.mjs convert --flip-green`. |
 | `$tiling`, `$pixelsize`, `$format` | | Rarely needed. |
 
 Examples:
@@ -146,4 +145,4 @@ Run it before `sbscooker` when a downloaded `.sbs` was authored in an older Desi
 | Output looks default-valued | `--set-value` identifier misspelt, ignored silently. |
 | `Fail to add alias` | MSYS-style path (`/c/...`) in the alias. |
 | exit 6, `Cannot open the package` | Missing dependency alias. |
-| 16-bit PNGs appear white in a viewer or after `PIL.convert("L")` | Values not scaled from 16 to 8 bit. Use `--output-bit-depth 8` or `prep_maps.py convert`. |
+| 16-bit PNGs appear white in a viewer | Values not scaled from 16 to 8 bit. Use `--output-bit-depth 8` or `prep_maps.mjs convert`. |

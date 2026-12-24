@@ -1,8 +1,8 @@
 # Height processing and normal derivation
 
-Contents: [Pipeline](#pipeline) · [Height sources](#height-sources) · [Depth shaping](#depth-shaping) · [Common shaping](#common-shaping) · [Normal derivation](#normal-derivation) · [Conventions](#conventions) · [Validation report](#validation-report) · [Runtime parity](#runtime-parity)
+Contents: [Pipeline](#pipeline) · [Height sources](#height-sources) · [Depth shaping](#depth-shaping) · [Common shaping](#common-shaping) · [Normal derivation](#normal-derivation) · [Conventions](#conventions) · [Validation report](#validation-report)
 
-Both scripts run the same chain. Values are floats in 0..1 until the height is quantised to 8 bits; the normal is derived from that quantised height so the written `_height.png` is exactly what produced `_normal.png`.
+Values are floats in 0..1 until the height is quantised to 8 bits; the normal is derived from that quantised height so the written `_height.png` is exactly what produced `_normal.png`.
 
 ## Pipeline
 
@@ -80,7 +80,7 @@ Sampling: `--wrap` samples across the borders (seamless tiles), otherwise taps a
 
 ## Validation report
 
-Printed as JSON by both scripts (`report`), decoding every texel to `(x, y, z)` in −1..1:
+Printed as JSON by the converter (`report`), decoding every texel to `(x, y, z)` in −1..1:
 
 | Field | Meaning | Healthy |
 |---|---|---|
@@ -93,7 +93,3 @@ Printed as JSON by both scripts (`report`), decoding every texel to `(x, y, z)` 
 | `verdict` | `ok` / `warn` / `fail` | `ok` |
 
 `heightfield` or `xy-only` means the wrong image was fed in (a height or albedo passed as a normal, or a normal passed as albedo). Large `meanXYBias` on a tile indicates an unflattened ramp in the height.
-
-## Runtime parity
-
-The WGSL kernels and the torch implementation share the maths above. On the same 8-bit height the outputs match to within 2 levels (GPU `normalize` precision); on identical luminance inputs the height PNGs are byte-identical except where a value sits exactly on a rounding boundary. Depth results differ slightly between runtimes because the PyTorch and ONNX conversions of Depth Anything are not bit-identical.

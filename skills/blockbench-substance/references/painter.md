@@ -1,6 +1,6 @@
 # Substance 3D Painter round trip
 
-Verified with Painter 12.1.1 on Windows. Painter's Python API docs ship with the install at `resources/python-doc/index.html`; its modules are readable at `resources/python/modules/substance_painter/*.py`. Grep them instead of guessing API names.
+Run `node scripts/painter_remote.mjs` on the Painter machine. It can send `--js` or `--js-file` directly to Painter, for example `node scripts/painter_remote.mjs --js "alg.version.painter"`. The bundled `painter_new_project.py` and `painter_bedrock_export.py` use Painter's embedded interpreter for explicit mesh scaling, selected-set baking and custom JSON export presets. They need no standalone Python runtime. See the installed `resources/javascript-doc/index.html` and `resources/python-doc/index.html` for the two APIs.
 
 ## Contents
 
@@ -24,7 +24,7 @@ Painter has no headless mode; it is a GUI app that an agent drives over HTTP. Co
 | `--split-by-udim` | Texture set per UDIM tile. |
 | `--disable-version-checking`, `--vram-budget <MB>` | Quieter start, VRAM cap. |
 
-`--help` does **not** print help; it opens the application. Launch in the background (PowerShell `Start-Process ... -PassThru` and keep the PID), then `python scripts/painter_remote.py --ping --wait 240`. Ask the user before closing a Painter they opened themselves. Close only instances you started.
+`--help` does **not** print help; it opens the application. Launch in the background (PowerShell `Start-Process ... -PassThru` and keep the PID), then `node scripts/painter_remote.mjs --ping --wait 240`. Ask the user before closing a Painter they opened themselves. Close only instances you started.
 
 ## Remote scripting protocol
 
@@ -32,7 +32,8 @@ Painter has no headless mode; it is a GUI app that an agent drives over HTTP. Co
 
 - JavaScript returns the value of its last expression (`alg.version.painter` → `"12.1.1"`).
 - Python returns `null`, and `print` output is not relayed. Report back by writing JSON to a file (`PAINTER_RESULT` placeholder, `--result`).
-- Errors in either language come back as HTTP 200 with `{"error": {"description": "..."}}`; `painter_remote.py` exits 1.
+- `--set KEY=VALUE` supplies the contents of a double-quoted `"{{KEY}}"` string. The Node helper escapes quotes, line breaks and backslashes in the value.
+- Errors in either language can come back as HTTP 200 with `{"error": {"description": "..."}}`. `painter_remote.mjs` exits 1 for a script error or failed result and 2 for connection errors.
 - **Scope trap:** remote Python runs with separate globals and locals, so a top-level `def` cannot see other top-level names (imports, helpers). Put imports and helpers inside one `main()` and call it, as the bundled Painter scripts do.
 
 ## Blockbench → Painter
@@ -46,9 +47,9 @@ Painter has no headless mode; it is a GUI app that an agent drives over HTTP. Co
 ## Painter → Blockbench
 
 1. `painter_bedrock_export.py` with `OUT`, `NAME`, `PRESET=bedrock|gltf`, `SIZE_LOG2`.
-2. Painter's export floor is **128 px** (`sizeLog2` 6 still wrote 128×128). For 16/32/64 px art export ≥ 128 and shrink: `prep_maps.py convert OUT/NAME*.png --out final --size 64 --filter box`.
+2. Painter's export floor is **128 px** (`sizeLog2` 6 still wrote 128×128). For 16/32/64 px art export ≥ 128 and shrink: `prep_maps.mjs convert OUT/NAME*.png --out final --size 64 --filter box`.
 3. Maps whose source channel does not exist in the texture set are skipped silently (the glTF preset's `_emissive` when no emissive channel). Trust the `files` list in the result, not the preset.
-4. Import in Blockbench: `create_texture` with `data: <path>` and `pbr_channel`, then `create_pbr_material` / `configure_material`, or write a texture set with `prep_maps.py texture-set` and run `import_texture_set`.
+4. Import in Blockbench: `create_texture` with `data: <path>` and `pbr_channel`, then `create_pbr_material` / `configure_material`, or write a texture set with `prep_maps.mjs texture-set` and run `import_texture_set`.
 
 ## Export JSON essentials
 
@@ -67,5 +68,5 @@ From the local `export.html` "Full JSON config":
 | Calls fail right after launch | Painter still loading; use `--wait`. |
 | `NameError` for an import or helper | Scope trap; wrap in `main()`. |
 | `ValueError: file format ... not supported` | You sent a `.glb`; export OBJ/FBX. |
-| Exported normals shade upside-down in Blockbench | Wrong convention: re-export with the other preset or `prep_maps.py convert --flip-green`. |
+| Exported normals shade upside-down in Blockbench | Wrong convention: re-export with the other preset or `prep_maps.mjs convert --flip-green`. |
 | Files named `m_1a2b..._mer.png` | `$textureSet` in `fileName`; the bundled preset uses `NAME`. |

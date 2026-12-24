@@ -260,9 +260,15 @@ See the [OpenCode MCP configuration reference](https://opencode.ai/docs/mcp-serv
 
 [See sample project](https://github.com/jasonjgardner/blockbench-mcp-project) for prompt examples.
 
-### [Skills](https://skills.sh/jasonjgardner/blockbench-mcp-project)
+### Skills over MCP
 
-Use Agent Skills to orchestrate tool usage.
+The desktop and headless bundles contain only the [skill catalog](skills/catalog.json). Clients that support the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) discover skills through `skills/list` or `skills/get`. Older clients can find `SKILL.md` entries in `resources/list`. Only `resources/read` loads a file. The server checks its byte count and SHA-256 digest against the catalog before serving it and caches successful reads in memory.
+
+The headless package reads from its own [skills directory](skills/). A desktop plugin loaded from a local file can use that directory when Blockbench grants read access. For a missing file, the server requests that file from jsDelivr at the build's Git revision or version tag. In Blockbench, turn off **Enable Skill CDN** to disallow these downloads. Unavailable or mismatched files fail individually without interrupting the rest of the server.
+
+For local processing, copy the required scripts and supporting files into a working project, preserving their relative paths. Use Node.js 22.2 or newer and follow the dependency instructions in each skill. The Blender render worker and two Substance Painter scripts run inside those applications with their embedded Python interpreters. No separate Python installation is needed.
+
+After editing a skill, run `bun run skills:build` and commit the updated `skills/catalog.json`. Run `bun test lib/skills.test.ts lib/skillLoader.test.ts` to verify discovery, file contents, downloads and digests. For a preview build, set `MCP_SKILL_REF` to the published commit SHA before running `bun run build` or `bun run build:headless`. Both default to the package version tag. The [standalone skills](https://skills.sh/jasonjgardner/blockbench-mcp-project) are also available for local installation.
 
 ## Extending from another plugin
 

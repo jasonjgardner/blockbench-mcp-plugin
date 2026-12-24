@@ -2,7 +2,7 @@
 
 Contents: [Pipeline order](#pipeline-order) · [Noise](#noise) · [Applying detail](#applying-detail) · [Curvature](#curvature) · [Pixel art](#pixel-art) · [Wear masks](#wear-masks) · [Channel responses](#channel-responses) · [Layering several passes](#layering-several-passes) · [Worked example](#worked-example) · [Checks](#checks) · [Pitfalls](#pitfalls)
 
-`scripts/surface_detail.py` adds the two things the derived maps lack: variation inside flat areas (noise) and history on the shape (wear on convex edges, deposits in cavities). It needs only `numpy` and `Pillow` (both arrive with `pypbr`), runs on the files `albedo_to_normal` wrote, and prints a JSON report. Python only; Node users run it next to the `.mjs` pipeline.
+`scripts/surface_detail.mjs` adds variation inside flat areas, wear on convex edges and deposits in cavities. Run it with Node.js and `pngjs` (`npm install pngjs` in the skill directory). It reads the PNGs from `albedo_to_normal.mjs` and prints a JSON report.
 
 | Command | Produces |
 |---|---|
@@ -31,8 +31,8 @@ edited height ─► albedo_to_normal --height-source file --no-mer --no-height 
 ## Noise
 
 ```bash
-python scripts/surface_detail.py noise --size 64x64 --type fbm --cells 8 --seed 3 --out pbr/grain.png
-python scripts/surface_detail.py noise --like atlas.png --type ridged --cells 3,24 --out pbr/brushed.png
+node scripts/surface_detail.mjs noise --size 64x64 --type fbm --cells 8 --seed 3 --out pbr/grain.png
+node scripts/surface_detail.mjs noise --like atlas.png --type ridged --cells 3,24 --out pbr/brushed.png
 ```
 
 | `--type` | Looks like | Use for |
@@ -49,7 +49,7 @@ python scripts/surface_detail.py noise --like atlas.png --type ridged --cells 3,
 | `--size WxH` / `--like IMG` | required | Output size; make it the map's size, or a size that divides it evenly (`detail` and `wear` tile it). |
 | `--cells N` or `NX,NY` | 4 | Features across the image. Integers, so the result always tiles. Unequal values stretch the grain. Capped at two texels per cell; the report's `cells` shows what was used. |
 | `--octaves`, `--persistence`, `--lacunarity` | 4, 0.5, 2 | Fractal layers for `fbm`, `turbulence`, `ridged`. Octaves finer than two texels per cell are dropped; `octavesUsed` reports what ran. |
-| `--seed` | 0 | Same seed, same image. Use a different seed for every independent cause. |
+| `--seed` | 0 | The same seed reproduces the same pattern in this script. To preserve a pattern from an earlier generator, reuse its noise PNG with `--noise`. |
 | `--invert`, `--levels B,W,G` | off, 0,1,1 | Flip, or reshape contrast after normalising to 0..1. |
 
 Choose `--cells` from the feature size, not by eye: `cells = image texels / feature texels`. Three bands cover most surfaces, and each belongs on its own noise map:
@@ -65,7 +65,7 @@ Noise lives in texture space: it does not continue across UV seams, and on an at
 ## Applying detail
 
 ```bash
-python scripts/surface_detail.py detail --noise pbr/grain.png --albedo block.png \
+node scripts/surface_detail.mjs detail --noise pbr/grain.png --albedo block.png \
   --mer pbr/block_mer.png --height pbr/block_height.png \
   --roughness-amount 0.12 --height-amount 0.02 --albedo-amount 0.05 --out pbr
 ```
@@ -86,8 +86,8 @@ Each amount is the ± swing at the noise's extremes; a map with amount 0 is copi
 ## Curvature
 
 ```bash
-python scripts/surface_detail.py curvature --normal pbr/block_normal.png --wrap --radius 0,2 --out pbr/block_curvature.png
-python scripts/surface_detail.py curvature --face-rects layout.json --albedo atlas.png --edge-width 2 --out pbr/atlas_curvature.png
+node scripts/surface_detail.mjs curvature --normal pbr/block_normal.png --wrap --radius 0,2 --out pbr/block_curvature.png
+node scripts/surface_detail.mjs curvature --face-rects layout.json --albedo atlas.png --edge-width 2 --out pbr/atlas_curvature.png
 ```
 
 | Source | Flag | Sees | Misses |
@@ -167,19 +167,20 @@ A wear layer is a different material, so it owns every channel. Changing only th
 One `wear` call is one layer. Heavier weathering is several calls in physical order (chips, then seam deposits, then broad patches), each reading the previous `--name` and using its own mask, noise and seed. Tested on a 1024 px mech atlas at 9 px per unit:
 
 ```bash
+S=scripts/surface_detail.mjs
 # 1. paint chipped to steel on edges; mask_paint.png is white on painted faces only
-python $S wear --curvature pbr/curv.png --albedo pbr/d.png --mer pbr/d_mer.png --height pbr/d_height.png   --mask mask_paint.png --noise pbr/flake.png --edge-albedo 0.9 --edge-color "#8c9094" --edge-metal 1   --edge-roughness 0.35 --edge-depth 0.03 --out pbr --name w1
+node $S wear --curvature pbr/curv.png --albedo pbr/d.png --mer pbr/d_mer.png --height pbr/d_height.png   --mask mask_paint.png --noise pbr/flake.png --edge-albedo 0.9 --edge-color "#8c9094" --edge-metal 1   --edge-roughness 0.35 --edge-depth 0.03 --out pbr --name w1
 # 2. rust bleeding out of seams: a second, wide curvature from the normal alone
-python $S curvature --normal pbr/mech_normal.png --albedo mech.png --radius 2,5 --out pbr/curv_wide.png
-python $S wear --curvature pbr/curv_wide.png --albedo pbr/w1.png --mer pbr/w1_mer.png --height pbr/w1_height.png   --noise pbr/turbulence.png --cavity-threshold 0.3 --cavity-softness 0.2 --cavity-breakup 0.9   --cavity-albedo 0.8 --cavity-color "#6b3a1e" --cavity-metal 0 --cavity-roughness 0.85 --out pbr --name w2
+node $S curvature --normal pbr/mech_normal.png --albedo mech.png --radius 2,5 --out pbr/curv_wide.png
+node $S wear --curvature pbr/curv_wide.png --albedo pbr/w1.png --mer pbr/w1_mer.png --height pbr/w1_height.png   --noise pbr/turbulence.png --cavity-threshold 0.3 --cavity-softness 0.2 --cavity-breakup 0.9   --cavity-albedo 0.8 --cavity-color "#6b3a1e" --cavity-metal 0 --cavity-roughness 0.85 --out pbr --name w2
 # 3. rust patches on open faces: a noise map as the driver
-python $S noise --like mech.png --cells 9 --seed 31 --levels 0.15,0.85,1 --out pbr/patches.png
-python $S wear --curvature pbr/patches.png --albedo pbr/w2.png --mer pbr/w2_mer.png --height pbr/w2_height.png   --noise pbr/grain.png --cavity-threshold 0.4 --cavity-softness 0.2 --cavity-albedo 0.75   --cavity-color "#7a4322" --cavity-metal 0 --cavity-roughness 0.9 --cavity-depth 0.02 --out pbr --name w3
+node $S noise --like mech.png --cells 9 --seed 31 --levels 0.15,0.85,1 --out pbr/patches.png
+node $S wear --curvature pbr/patches.png --albedo pbr/w2.png --mer pbr/w2_mer.png --height pbr/w2_height.png   --noise pbr/grain.png --cavity-threshold 0.4 --cavity-softness 0.2 --cavity-albedo 0.75   --cavity-color "#7a4322" --cavity-metal 0 --cavity-roughness 0.9 --cavity-depth 0.02 --out pbr --name w3
 ```
 
 - **Tight and wide curvature.** `--radius 0,1` with `--face-rects` gives thin lines for chips. Rust or dirt that spreads from a seam needs a wider band: derive a second curvature from the normal alone with `--radius 2,5` and lower the cavity threshold. With the tight map the deposit is a one-texel line.
 - **Noise as the driver.** `wear --curvature` accepts any grayscale map with 128 as "nothing": values below it drive the cavity flags, values above it the edge flags. A noise map therefore places patches on flat faces, where curvature has nothing to say: rust blooms, mould, sun-bleached areas. Lower `--cavity-threshold` grows the patches (0.55 gave 5% cover, 0.4 gave 10%). Use this only for effects that are not tied to shape, and keep `--mask` on so glass, lights and rubber stay clean.
-- **Occlusion as a mask.** Grime collects where the model is sheltered. `ambient_occlusion.py apply` writes an occlusion mask for exactly that; see [ambient-occlusion.md](ambient-occlusion.md).
+- **Occlusion as a mask.** Grime collects where the model is sheltered. `node scripts/ambient_occlusion.mjs apply` writes an occlusion mask for exactly that; see [ambient-occlusion.md](ambient-occlusion.md).
 - **Masks per layer.** Limit chips to painted faces and rust to anything that is not glass, rubber or a light. A model generator that already knows each face's material can write these masks along with the face rectangles.
 
 ## Worked example
@@ -188,17 +189,17 @@ Painted steel panel, 128× tile, chipped edges and grimy seams:
 
 ```bash
 S=scripts
-python $S/albedo_to_normal.py panel.png --out pbr --wrap --metal 0 --roughness 0.55
-python $S/surface_detail.py curvature --normal pbr/panel_normal.png --wrap --radius 0,2 --out pbr/panel_curvature.png
-python $S/surface_detail.py noise --like panel.png --cells 8 --seed 11 --out pbr/grain.png
-python $S/surface_detail.py detail --noise pbr/grain.png --albedo panel.png --mer pbr/panel_mer.png \
+node $S/albedo_to_normal.mjs panel.png --out pbr --wrap --metal 0 --roughness 0.55
+node $S/surface_detail.mjs curvature --normal pbr/panel_normal.png --wrap --radius 0,2 --out pbr/panel_curvature.png
+node $S/surface_detail.mjs noise --like panel.png --cells 8 --seed 11 --out pbr/grain.png
+node $S/surface_detail.mjs detail --noise pbr/grain.png --albedo panel.png --mer pbr/panel_mer.png \
   --height pbr/panel_height.png --roughness-amount 0.12 --height-amount 0.03 --albedo-amount 0.06 \
   --out pbr --name panel_detail
-python $S/surface_detail.py wear --curvature pbr/panel_curvature.png --albedo pbr/panel_detail.png \
+node $S/surface_detail.mjs wear --curvature pbr/panel_curvature.png --albedo pbr/panel_detail.png \
   --mer pbr/panel_detail_mer.png --height pbr/panel_detail_height.png --seed 5 \
   --edge-albedo 0.9 --edge-color "#b9bcc0" --edge-metal 1 --edge-roughness 0.3 --edge-depth 0.04 \
   --cavity-albedo 0.2 --cavity-color "#2b2118" --cavity-roughness 0.9 --out pbr --name panel_worn
-python $S/albedo_to_normal.py pbr/panel_worn.png --out pbr --name panel_worn --wrap \
+node $S/albedo_to_normal.mjs pbr/panel_worn.png --out pbr --name panel_worn --wrap \
   --height-source file --height-file pbr/panel_worn_height.png --no-mer --no-height
 ```
 

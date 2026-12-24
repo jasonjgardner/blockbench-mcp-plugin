@@ -1,13 +1,13 @@
-/** Run with `bun test <this file>`; Python 3.10+ with Pillow must be available. */
+import { PNG } from "pngjs";
+import { crc32 } from "node:zlib";
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const workspace = mkdtempSync(join(tmpdir(), "blockbench-flipbook-test-"));
-const script = fileURLToPath(new URL("./sheet_to_flipbook.py", import.meta.url));
-const python = process.env.PYTHON ?? "python";
+const script = fileURLToPath(new URL("./sheet_to_flipbook.mjs", import.meta.url));
 const colors = [[255, 0, 0, 255], [0, 255, 0, 128], [0, 0, 255, 0], [255, 255, 0, 64]];
 
 afterAll(() => {
@@ -18,44 +18,70 @@ afterAll(() => {
   rmSync(target, { recursive: true, force: true });
 });
 
-/** Execute Python without shell interpolation, inheriting any selected Pillow environment. */
-function runPython(args, input = "") {
-  return Bun.spawnSync([python, ...args], { stdin: Buffer.from(input), env: process.env });
+function runNode(args) {
+  return Bun.spawnSync(["node", ...args]);
 }
 
-/** Create a measured RGBA fixture with colored cells on an opaque magenta gutter. */
-function fixture(name, size, rectangles) {
-  const path = join(workspace, `${name}.png`);
-  const result = runPython(["-c", `
-import json, sys
-from PIL import Image
-spec = json.load(sys.stdin)
-image = Image.new("RGBA", tuple(spec["size"]), (255, 0, 255, 255))
-for index, (x, y, width, height) in enumerate(spec["rectangles"]):
-    image.paste(tuple(spec["colors"][index]), (x, y, x + width, y + height))
-image.save(spec["path"])
-`], JSON.stringify({ path, size, rectangles, colors }));
-  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+/** Opaque magenta gutters make any color bleeding obvious. */
+function fixture(name, [width, height], rectangles) {
+  const path = join(workspace, name + ".png");
+  const image = new PNG({ width, height });
+  image.data.fill(Buffer.from([255, 0, 255, 255]));
+  rectangles.forEach(([x, y, w, h], i) => {
+    for (let row = y; row < y + h; row++) for (let col = x; col < x + w; col++) {
+      image.data.set(colors[i], (row * width + col) * 4);
+    }
+  });
+  writeFileSync(path, PNG.sync.write(image));
   return path;
 }
 
-/** Decode artifacts independently of the converter, including APNG composited frames. */
+function pixels(bytes) {
+  const { data } = PNG.sync.read(bytes);
+  return Array.from({ length: data.length / 4 }, (_, i) => [...data.subarray(i * 4, i * 4 + 4)]);
+}
+
+/** Check the APNG structure and decode every full-canvas replacement as a standalone PNG. */
 function inspect(path) {
-  const result = runPython(["-c", `
-import json, sys
-from PIL import Image, ImageSequence
-with Image.open(sys.argv[1]) as image:
-    frames = [{"pixels": list(frame.convert("RGBA").getdata()), "duration": frame.info.get("duration")} for frame in ImageSequence.Iterator(image)]
-    print(json.dumps({"size": list(image.size), "mode": image.mode, "frames": frames, "loop": image.info.get("loop")}))
-`, path]);
-  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
-  return JSON.parse(result.stdout.toString());
+  const png = readFileSync(path);
+  const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  expect(png[25]).toBe(6); // truecolor + alpha
+  if (!path.endsWith(".apng")) return { size, mode: "RGBA", frames: [{ pixels: pixels(png), duration: null }] };
+  const frames = [];
+  let loop, count, sequence = 0;
+  for (let offset = 8; offset < png.length;) {
+    const end = offset + 8 + png.readUInt32BE(offset);
+    const type = png.toString("ascii", offset + 4, offset + 8);
+    const data = png.subarray(offset + 8, end);
+    expect(crc32(png.subarray(offset + 4, end))).toBe(png.readUInt32BE(end));
+    if (type === "acTL") {
+      count = data.readUInt32BE();
+      loop = data.readUInt32BE(4);
+    }
+    if (type === "fcTL" || type === "fdAT") expect(data.readUInt32BE()).toBe(sequence++);
+    if (type === "fcTL") {
+      expect([data.readUInt32BE(4), data.readUInt32BE(8)]).toEqual(size);
+      expect([...data.subarray(12, 20), data[24], data[25]]).toEqual(Array(10).fill(0));
+      frames.push({ duration: data.readUInt16BE(20) * 1000 / data.readUInt16BE(22), parts: [] });
+    } else if (type === "IDAT" || type === "fdAT") {
+      frames.at(-1).parts.push(type === "fdAT" ? data.subarray(4) : data);
+    }
+    offset = end + 4;
+  }
+  expect(frames.length).toBe(count);
+  for (const frame of frames) {
+    const block = Buffer.concat([Buffer.alloc(4), Buffer.from("IDAT"), ...frame.parts, Buffer.alloc(4)]);
+    block.writeUInt32BE(block.length - 12);
+    block.writeUInt32BE(crc32(block.subarray(4, -4)), block.length - 4);
+    frame.pixels = pixels(Buffer.concat([png.subarray(0, 33), block, png.subarray(-12)]));
+  }
+  return { size, frames, loop };
 }
 
 /** Invoke the real CLI, returning its paths and status so failure cases can verify no output. */
 function convert(name, source, args) {
   const output = join(workspace, `${name}.png`);
-  return { output, ...runPython([script, source, output, "--frame-width", "2", "--frame-height", "2", ...args]) };
+  return { output, ...runNode([script, source, output, "--frame-width", "2", "--frame-height", "2", ...args]) };
 }
 
 /** Four pixels per 2x2 frame; preserving transparent RGB catches accidental alpha masking. */
@@ -148,7 +174,7 @@ test("rejects unequal measured cells and animated input", async () => {
 
 test("protects source images and existing outputs", async () => {
   const original = new Uint8Array(await Bun.file(grid).arrayBuffer());
-  const sourceOverwrite = runPython([script, grid, grid, "--grid", "2", "2", "--frame-width", "2", "--frame-height", "2", "--overwrite"]);
+  const sourceOverwrite = runNode([script, grid, grid, "--grid", "2", "2", "--frame-width", "2", "--frame-height", "2", "--overwrite"]);
   expect(sourceOverwrite.exitCode).not.toBe(0);
   expect(new Uint8Array(await Bun.file(grid).arrayBuffer())).toEqual(original);
   const output = join(workspace, "protected.png");

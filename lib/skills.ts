@@ -1,13 +1,28 @@
 import { ProtocolError, ProtocolErrorCode, type McpServer, type Resource } from "@modelcontextprotocol/server";
-import { SkillsExtension, type Skill, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
-import bundled from "@/skills/catalog.json";
+import { SkillsExtension, type Skill, type SkillResourceEntry, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
+import { loadSkillFile } from "@/lib/skillLoader";
+import catalog from "@/skills/catalog.json";
 
-const entries: Skill[] = bundled.entries;
-const files = new Map(Object.entries(bundled.files));
+const entries: Skill[] = catalog.entries;
+const files = new Map<string, SkillResourceEntry>();
 const directories = new Map<string, Map<string, Resource>>();
 const pageSize = 100;
 
-for (const [uri, file] of files) {
+const mimeTypes = new Map([
+  ["md", "text/markdown"], ["json", "application/json"], ["png", "image/png"],
+  ["jpeg", "image/jpeg"], ["jpg", "image/jpeg"], ["svg", "image/svg+xml"],
+  ["pdf", "application/pdf"], ["zip", "application/zip"],
+]);
+function mimeTypeFor(uri: string): string {
+  return mimeTypes.get(uri.slice(uri.lastIndexOf(".") + 1).toLowerCase()) ?? "text/plain";
+}
+
+for (const entry of entries) {
+  if (entry.resources === "dynamic") throw new Error("Expected a static skill manifest.");
+  for (const file of entry.resources) files.set(file.uri, file);
+}
+
+for (const uri of files.keys()) {
   const parts = uri.slice("skill://".length).split("/");
   for (let index = 1; index < parts.length; index++) {
     const parent = `skill://${parts.slice(0, index).join("/")}`;
@@ -20,7 +35,7 @@ for (const [uri, file] of files) {
     children.set(child, {
       uri: child,
       name: decodeURIComponent(parts[index]),
-      mimeType: index === parts.length - 1 ? file.mimeType : "inode/directory",
+      mimeType: index === parts.length - 1 ? mimeTypeFor(uri) : "inode/directory",
     });
   }
 }
@@ -52,11 +67,12 @@ const source: SkillSource = {
   async read(uri) {
     const file = files.get(uri);
     if (!file) return undefined;
-    const bytes = Buffer.from(file.blob, "base64");
-    if (file.mimeType.startsWith("text/") || file.mimeType === "application/json" || file.mimeType === "image/svg+xml") {
-      return { text: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes), mimeType: file.mimeType };
+    const bytes = await loadSkillFile(file);
+    const mimeType = mimeTypeFor(uri);
+    if (mimeType.startsWith("text/") || mimeType === "application/json" || mimeType === "image/svg+xml") {
+      return { text: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes), mimeType };
     }
-    return { bytes, mimeType: file.mimeType };
+    return { bytes, mimeType };
   },
   async readDirectory(uri, { cursor }) {
     const children = directories.get(uri);
@@ -76,7 +92,7 @@ const source: SkillSource = {
 
 const extension = new SkillsExtension({ source, strict: true, cacheHint: { ttlMs: 300_000, cacheScope: "public" } });
 
-/** The same immutable snapshot serves desktop sessions, modern requests, and headless stdio. */
+/** All transports advertise the same pinned metadata. Only resources/read loads file contents. */
 export function registerSkills(server: McpServer): void {
   extension.attach(server);
 }

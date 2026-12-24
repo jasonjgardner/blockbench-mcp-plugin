@@ -27,7 +27,7 @@ When a tool depends on editor state, use `list_modes` and `set_mode: mode_id="<r
 | Group rigs, keyframes, curves and timelines | [Animation](../blockbench-animation/SKILL.md) |
 | Particle effects, locators and particle keyframes (`create_particle_effect`, `add_locator`, `manage_particle_keyframes`, `export_particle_pack`) | [Particles](../blockbench-particles/SKILL.md) |
 | Normal/height/MER channel materials | [PBR materials](../blockbench-pbr-materials/SKILL.md) |
-| Generating normal/height/MER maps from a color texture (PyPBR or vgpu, Depth Anything); surface noise, edge wear, AO baking | [Albedo to PBR](../blockbench-albedo-to-pbr/SKILL.md) |
+| Generating normal/height/MER maps from a color texture (Node.js with vgpu, Depth Anything); surface noise, edge wear, AO baking | [Albedo to PBR](../blockbench-albedo-to-pbr/SKILL.md) |
 | Hytale-specific formats, attachments and visibility | [Hytale](../blockbench-hytale/SKILL.md) |
 | Native armatures and vertex weights | Armature section below |
 | Java item/block display transforms | Display section below |
