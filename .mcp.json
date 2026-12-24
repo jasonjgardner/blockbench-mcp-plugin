@@ -1,0 +1,24 @@
+{
+	"mcpServers": {
+		"blockbench": {
+			"type": "http",
+			"url": "http://localhost:3000/bb-mcp",
+			"tools": [
+				"*"
+			]
+		},
+		"bbmodel": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"github:jasonjgardner/blockbench-mcp-plugin",
+				"--root",
+				"${ROOTDIR:-./artifacts}"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}

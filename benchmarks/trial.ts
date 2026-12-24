@@ -1,4 +1,4 @@
-import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult, Tool } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { Agent, asMcpFailure, BudgetFailure, McpFailure } from "./agent";
 import { type IModelMetrics, measureModel, reviewTemplate } from "./assessment";

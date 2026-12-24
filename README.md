@@ -258,11 +258,7 @@ See the [OpenCode MCP configuration reference](https://opencode.ai/docs/mcp-serv
 
 ## Usage
 
-[See sample project](https://github.com/jasonjgardner/blockbench-mcp-project) for prompt examples.
-
-### [Skills](https://skills.sh/jasonjgardner/blockbench-mcp-project)
-
-Use Agent Skills to orchestrate tool usage.
+[See sample project](https://github.com/jasonjgardner/blockbench-mcp-project) for prompt examples and skills.
 
 ## Extending from another plugin
 

@@ -37,7 +37,7 @@ export const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
  * Repository-relative files outside the scanned directories that still influence
  * the shipped plugin or its release workflow.
  */
-const ROOT_SOURCE_FILES = ["index.ts", "types.d.ts", "tsconfig.json", "package.json", "bun.lock", "icon.svg", "about.md", ".github/workflows/deploy.yml"];
+const ROOT_SOURCE_FILES = ["index.ts", "types.d.ts", "tsconfig.json", "package.json", "bun.lock", "icon.svg", "about.md", ".github/workflows/deploy.yml", "skills/catalog.json"];
 
 /** Directories whose every file is part of the source fingerprint. */
 const SOURCE_DIRECTORY_GLOB = "{server,lib,ui,macros,prompts,build,tests,lang}/**/*";

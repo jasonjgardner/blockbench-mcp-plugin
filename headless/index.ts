@@ -15,7 +15,7 @@
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { UNKNOWN_AGENT } from "@/lib/ai-disclosure";
 import { VERSION } from "@/lib/constants";
 import { DEFAULT_DESKTOP_MCP_URL } from "./app/desktop";
@@ -115,22 +115,23 @@ async function main(): Promise<void> {
   });
   const store = new ModelStore({ roots });
   const scratchDir = values.scratch ? resolve(values.scratch) : privateScratchDir();
-  const server = createHeadlessServer((mcp) => ({
+  // The stdio factory runs on the first client request. Validate CLI options before reporting ready.
+  const webApp = {
+    enabled: !values["no-web-links"],
+    baseUrl: normalizeWebAppUrl(values["web-app-url"] ?? DEFAULT_WEB_APP_URL),
+    inlineMax: positiveInt(values["web-url-inline-max"], DEFAULT_INLINE_MAX, "--web-url-inline-max"),
+    browserMax: positiveInt(values["web-url-max"], DEFAULT_BROWSER_MAX, "--web-url-max"),
+    launcherDir: join(scratchDir, "web-app"),
+  };
+  serveStdio(() => createHeadlessServer((mcp) => ({
     store,
     renderer,
     scratchDir,
     aiDisclosure: !values["no-ai-disclosure"],
     clientName: () => mcp.server.getClientVersion()?.name ?? UNKNOWN_AGENT,
-    webApp: {
-      enabled: !values["no-web-links"],
-      baseUrl: normalizeWebAppUrl(values["web-app-url"] ?? DEFAULT_WEB_APP_URL),
-      inlineMax: positiveInt(values["web-url-inline-max"], DEFAULT_INLINE_MAX, "--web-url-inline-max"),
-      browserMax: positiveInt(values["web-url-max"], DEFAULT_BROWSER_MAX, "--web-url-max"),
-      launcherDir: join(scratchDir, "web-app"),
-    },
+    webApp,
     desktop: { executable: values.blockbench, mcpUrl: values["blockbench-mcp-url"] ?? DEFAULT_DESKTOP_MCP_URL },
-  }));
-  await server.connect(new StdioServerTransport());
+  })));
   process.stderr.write(`${HEADLESS_SERVER_NAME} ${VERSION} ready. Roots: ${roots.join(", ")}. Renderer: ${cli ?? "built-in engine (installs its packages on first render)"}\n`);
 }
 

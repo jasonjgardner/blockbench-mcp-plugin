@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import type { CallToolResult } from "@modelcontextprotocol/client";
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import { ModelStore } from "./document/store";
 import { BbRenderer, buildRenderArgs, Semaphore } from "./render/bb-render";
 import { createHeadlessServer, HEADLESS_TOOLS } from "./server";
 import { creatureModel } from "./test-fixtures";
+import { defineTool, type IHeadlessContext } from "./tool";
 
 const ONE_PIXEL_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
@@ -59,6 +61,7 @@ describe("headless MCP server", () => {
   test("lists every tool with read-only hints", async () => {
     const { client } = await connect(root, "lister");
     const { tools } = await client.listTools();
+    expect(tools.every((tool) => tool.inputSchema.$schema === "https://json-schema.org/draft/2020-12/schema")).toBe(true);
     expect(tools.map((tool) => tool.name).toSorted()).toEqual(HEADLESS_TOOLS.map((tool) => tool.name).toSorted());
     expect(tools.find((tool) => tool.name === "bbmodel_info")?.annotations?.readOnlyHint).toBe(true);
     expect(tools.find((tool) => tool.name === "bbmodel_edit")?.annotations?.readOnlyHint).toBe(false);
@@ -97,6 +100,30 @@ describe("headless MCP server", () => {
       minItems: 2,
       maxItems: 2,
     });
+  });
+
+  test("publishes and validates heterogeneous tuple inputs", async () => {
+    const server = new McpServer({ name: "tuple-test", version: "1.0.0" });
+    defineTool({
+      name: "tuple_test",
+      title: "Tuple test",
+      description: "Test a tuple input.",
+      parameters: { value: z.tuple([z.string(), z.number()]) },
+      readOnly: true,
+      execute: async ({ value }) => ({ value }),
+    }).register(server, {} as IHeadlessContext);
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "tuple-client", version: "1.0.0" });
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    expect((await client.listTools()).tools[0]?.inputSchema).toMatchObject({
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      properties: { value: { prefixItems: [{ type: "string" }, { type: "number" }], minItems: 2, maxItems: 2 } },
+    });
+    expect((await client.callTool({ name: "tuple_test", arguments: { value: ["ok", 1] } })).isError).not.toBe(true);
+    expect((await client.callTool({ name: "tuple_test", arguments: { value: [1, "wrong"] } })).isError).toBe(true);
+    await client.close();
+    await server.close();
   });
 
   test("annotations disclose destructive writes and the render engine's install", async () => {

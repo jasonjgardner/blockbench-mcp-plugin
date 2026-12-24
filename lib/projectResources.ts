@@ -1,4 +1,4 @@
-import type { Resource, TextResourceContents } from "@modelcontextprotocol/sdk/types.js";
+import type { Resource, TextResourceContents } from "@modelcontextprotocol/server";
 import type { INamedItem } from "@/lib/resourceUri";
 import { resourceNotFound } from "@/lib/resourceErrors";
 

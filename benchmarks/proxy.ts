@@ -1,15 +1,5 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import {
-  CallToolRequestSchema,
-  ListResourcesRequestSchema,
-  ListToolsRequestSchema,
-  ReadResourceRequestSchema,
-  type CallToolResult,
-  type ReadResourceResult,
-  type Tool,
-} from "@modelcontextprotocol/sdk/types.js";
+import { Server, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import type { Transport, CallToolResult, ReadResourceResult, Tool } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { asMcpFailure, McpFailure } from "./agent";
 import { sequential } from "./config";
@@ -249,13 +239,13 @@ export class PolicyProxy {
       { name: "blockbench-benchmark-proxy", version: "1.0.0" },
       { capabilities: { tools: { listChanged: true }, resources: {} } },
     );
-    server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    server.setRequestHandler('tools/list', async () => ({
       tools: await this.listTools(),
     }));
-    server.setRequestHandler(CallToolRequestSchema, async (request) =>
+    server.setRequestHandler('tools/call', async (request) =>
       this.callTool(request.params.name, request.params.arguments ?? {}),
     );
-    server.setRequestHandler(ListResourcesRequestSchema, async () => ({
+    server.setRequestHandler('resources/list', async () => ({
       resources: [
         {
           uri: this.options.project,
@@ -264,7 +254,7 @@ export class PolicyProxy {
         },
       ],
     }));
-    server.setRequestHandler(ReadResourceRequestSchema, async (request) =>
+    server.setRequestHandler('resources/read', async (request) =>
       this.readResource(request.params.uri),
     );
     return server;
