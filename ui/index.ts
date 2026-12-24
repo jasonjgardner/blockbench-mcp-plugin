@@ -1,10 +1,10 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import type { IMCPTool, IMCPPrompt, IMCPResource } from "@/types";
 import { VERSION } from "@/lib/constants";
 import { AI_USAGE_CHANGED } from "@/lib/ai-disclosure";
 import { TOOL_REGISTRY_CHANGED } from "@/lib/factories";
 import { statusBarSetup, statusBarTeardown } from "@/ui/statusBar";
-import { sessionManager, type ISession } from "@/lib/sessions";
+import { sessionManager } from "@/lib/sessions";
 import { openToolTestDialog } from "@/ui/toolTestDialog";
 import { openPromptPreviewDialog } from "@/ui/promptPreviewDialog";
 import { openPromptOverrideDialog, overrideDialogTeardown, PROMPT_OVERRIDE_CHANGED } from "@/ui/promptOverrideDialog";
@@ -93,8 +93,8 @@ export function uiSetup({
         // Subscribe to session changes
         // @ts-ignore
         const vm = this;
-        unsubscribe = sessionManager.subscribe((sessions: ISession[]) => {
-          vm.sessions = sessions.map((s: ISession) => ({
+        unsubscribe = sessionManager.subscribeConnections(sessions => {
+          vm.sessions = sessions.map(s => ({
             id: s.id,
             connectedAt: s.connectedAt,
             lastActivity: s.lastActivity,

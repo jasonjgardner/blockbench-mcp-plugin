@@ -11,8 +11,9 @@
  * @module
  */
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { VERSION } from "@/lib/constants";
+import { registerSkills } from "@/lib/skills";
 import type { IHeadlessContext, IRegistrableTool } from "./tool";
 import { appTools } from "./tools/app";
 import { convertTools } from "./tools/convert";
@@ -45,6 +46,7 @@ const INSTRUCTIONS = [
  */
 export function createHeadlessServer(makeContext: (server: McpServer) => IHeadlessContext): McpServer {
   const server = new McpServer({ name: HEADLESS_SERVER_NAME, version: VERSION }, { instructions: INSTRUCTIONS, capabilities: { tools: {} } });
+  registerSkills(server);
   const context = makeContext(server);
   HEADLESS_TOOLS.forEach((tool) => tool.register(server, context));
   return server;

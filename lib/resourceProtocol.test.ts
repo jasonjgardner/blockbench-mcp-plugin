@@ -18,7 +18,9 @@ describe("resource JSON-RPC responses", () => {
     if (!Array.isArray(output) || output.length !== 2) throw new Error("Expected both resource registration modes.");
     output.forEach((result: unknown) => {
       if (!isRecord(result)) throw new Error("Expected resource protocol result object.");
-      expect(result.emptyList).toMatchObject({ resources: [] });
+      expect(result.emptyList).toMatchObject({
+        resources: expect.arrayContaining([expect.objectContaining({ uri: "skill://blockbench/blockbench-use/SKILL.md" })]),
+      });
       expect(result.unknown).toMatchObject({ code: -32602 });
       expect(result.missing).toMatchObject({ code: -32602, data: { uri: "projects://missing" } });
       expect(result.malformed).toMatchObject({ code: -32602 });

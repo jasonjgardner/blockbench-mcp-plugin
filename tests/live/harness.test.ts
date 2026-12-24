@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { join } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { Client } from "@modelcontextprotocol/client";
 import { desktopSuites, repositoryRoot } from "@/build/release-evidence";
 import {
   DEFAULT_ENDPOINT, ENDPOINT_ENV_VAR, LiveSession, MAX_EXPORT_CONTENT_LENGTH, resolveEndpoint, runThenClose, suiteArtifactPath, suiteResultPath,

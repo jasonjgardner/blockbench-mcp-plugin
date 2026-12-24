@@ -20,9 +20,9 @@
 
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { Client } from "@modelcontextprotocol/client";
+import type { CallToolResult } from "@modelcontextprotocol/client";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -68,7 +68,7 @@ async function main(): Promise<number> {
     }
     const [tool, rawArgs] = positionals;
     if (!tool) throw new Error("Usage: call.ts --root <dir> <tool> ['{json}' | @args.json]   or   call.ts --root <dir> --list");
-    const result = (await client.callTool({ name: tool, arguments: await readArguments(rawArgs) }, undefined, { timeout: 600_000 })) as CallToolResult;
+    const result = (await client.callTool({ name: tool, arguments: await readArguments(rawArgs) }, { timeout: 600_000 })) as CallToolResult;
     process.stdout.write(`${describe(result)}\n`);
     return result.isError ? 1 : 0;
   } finally {

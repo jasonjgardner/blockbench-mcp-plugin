@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
+import { ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server";
 import { resourceNotFound, withResourceErrors } from "./resourceErrors";
 
 describe("resource protocol errors", () => {
@@ -8,7 +8,7 @@ describe("resource protocol errors", () => {
   });
 
   test("preserves explicit MCP errors including their data", async () => {
-    const failure = new McpError(ErrorCode.InvalidParams, "Missing", { uri: "projects://missing" });
+    const failure = new ProtocolError(ProtocolErrorCode.InvalidParams, "Missing", { uri: "projects://missing" });
     await expect(withResourceErrors(() => { throw failure; })).rejects.toBe(failure);
   });
 

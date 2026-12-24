@@ -1,14 +1,19 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import net, { type AddressInfo } from "node:net";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
+import { hasSkillCache } from "@/tests/helpers/skill-cache";
+import catalog from "@/skills/catalog.json";
 import { z } from "zod";
-import { createTool, removeTool } from "@/lib/factories";
-import { DEFAULT_MAX_SESSIONS, sessionManager, type ISessionConfig } from "@/lib/sessions";
+import { createTool, notifyResourceListChanged, refreshToolAvailability, removeTool } from "@/lib/factories";
+import { DEFAULT_MAX_SESSIONS, sessionManager, type IConnection, type ISessionConfig } from "@/lib/sessions";
 import createNetServer, { type NetServer, type SessionTransports } from "@/server/net";
 import { useGlobals } from "@/tests/helpers/globals";
 
 useGlobals(() => ({
   Blockbench: { showQuickMessage: () => {} },
+  Condition: (condition: unknown) => typeof condition === "function" ? condition() : condition !== false,
 }));
 
 const noKeepAlive = { enabled: false, idleTimeoutMs: 0, sseHeartbeatIntervalMs: 0 };
@@ -25,6 +30,7 @@ afterEach(() => {
 
 /** Optional `createNetServer` settings for one test. */
 interface IStartOptions {
+  keepAlive?: typeof noKeepAlive;
   sessionConfig?: Partial<ISessionConfig>;
   instructions?: () => string | undefined;
 }
@@ -243,6 +249,144 @@ describe("createNetServer request checks", () => {
 });
 
 describe("createNetServer connections", () => {
+  test("reports modern subscriptions alongside legacy sessions without using legacy slots", async () => {
+    const client = new Client({ name: "modern-listener", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    let connections: IConnection[] = [];
+    const unsubscribe = sessionManager.subscribeConnections(current => { connections = current; });
+    try {
+      const [server] = await start("127.0.0.1", { sessionConfig: { maxSessions: 1 } });
+      const port = portOf(server);
+      const health = async (): Promise<unknown> => {
+        const response = await request(port, ["GET /bb-mcp/health HTTP/1.1", `Host: localhost:${port}`]);
+        return JSON.parse(response.body).sessions;
+      };
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/bb-mcp`)));
+      expect(await health()).toMatchObject({ active: 0, lastModernActivity: expect.any(String) });
+
+      const subscription = await client.listen({ toolsListChanged: true });
+      expect(connections).toHaveLength(1);
+      expect(connections[0]).toMatchObject({ clientName: "modern-listener", clientVersion: "1" });
+      await new SkillsClient(client).list();
+      expect(await health()).toMatchObject({ active: 1, modernSubscriptions: 1, legacy: 0 });
+      expect(sessions.size).toBe(0);
+      expect(sessionManager.getCount()).toBe(0);
+
+      const legacyId = await initialize(port);
+      expect(connections).toHaveLength(2);
+      expect(await health()).toMatchObject({ active: 2, modernSubscriptions: 1, legacy: 1 });
+      await subscription.close();
+      await until(() => connections.length === 1);
+      expect(connections[0].id).toBe(legacyId);
+      expect(await health()).toMatchObject({ active: 1, modernSubscriptions: 0, legacy: 1 });
+    } finally {
+      unsubscribe();
+      await client.close();
+      sessionManager.configure({ maxSessions: DEFAULT_MAX_SESSIONS });
+    }
+  });
+
+  test.each([0, 10])("modern streams honor the %i ms heartbeat setting and close on shutdown", async (interval) => {
+    const [server] = await start("127.0.0.1", { keepAlive: { ...noKeepAlive, sseHeartbeatIntervalMs: interval } });
+    const port = portOf(server);
+    const connection = rawConnection(port);
+    const body = JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "subscriptions/listen",
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {},
+          "io.modelcontextprotocol/clientInfo": { name: "raw-listener", version: "1" },
+        },
+      },
+    });
+    const timers = spyOn(globalThis, "setInterval");
+    try {
+      connection.socket.write(rawRequest([...mcpPost(port), "Mcp-Method: subscriptions/listen", "MCP-Protocol-Version: 2026-07-28"], body));
+      await until(() => connection.received().includes("data:") || connection.received().includes("application/json"));
+      expect(sessionManager.getConnectionStats().modernSubscriptions).toBe(1);
+      if (interval === 0) {
+        // Catch falling back to the SDK's 15-second default without waiting for it.
+        expect(timers).not.toHaveBeenCalled();
+      } else {
+        await until(() => connection.received().includes(": keepalive\n\n"));
+      }
+    } finally {
+      timers.mockRestore();
+    }
+    server.close();
+    await connection.closed;
+    await until(() => sessionManager.getConnectionStats().modernSubscriptions === 0);
+  });
+
+  test("notifies modern subscribers when tools and resources change", async () => {
+    let available = true;
+    let toolChanges = 0;
+    let resourceChanges = 0;
+    const client = new Client({ name: "modern-notifications", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    try {
+      const [server] = await start("127.0.0.1");
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`)));
+      client.setNotificationHandler("notifications/tools/list_changed", () => { toolChanges++; });
+      client.setNotificationHandler("notifications/resources/list_changed", () => { resourceChanges++; });
+      const subscription = await client.listen({ toolsListChanged: true, resourcesListChanged: true });
+      const waitFor = async (predicate: () => boolean): Promise<void> => {
+        for (let i = 0; i < 100 && !predicate(); i++) await Bun.sleep(10);
+        expect(predicate()).toBe(true);
+      };
+
+      createTool("modern_conditional", {
+        description: "Conditional notification fixture.",
+        parameters: z.object({}),
+        condition: () => available,
+        execute: async () => "ok",
+      });
+      await waitFor(() => toolChanges === 1);
+      refreshToolAvailability();
+      await Bun.sleep(20);
+      expect(toolChanges).toBe(1);
+      available = false;
+      refreshToolAvailability();
+      await waitFor(() => toolChanges === 2);
+      notifyResourceListChanged();
+      await waitFor(() => resourceChanges === 1);
+      removeTool("modern_conditional");
+      await waitFor(() => toolChanges === 3);
+      await subscription.close();
+    } finally {
+      removeTool("modern_conditional");
+      await client.close();
+    }
+  });
+
+  test("serves modern Skills discovery and validated tools without creating a legacy session", async () => {
+    createTool("modern_echo", {
+      description: "Protocol migration fixture.",
+      parameters: z.object({ label: z.string().min(1) }),
+      execute: async ({ label }, context) => {
+        context?.reportProgress({ progress: 1, total: 1 });
+        return `${label}:${context?.clientName}`;
+      },
+    });
+    const client = new Client({ name: "modern-net-test", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    try {
+      const [server] = await start("127.0.0.1");
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`)));
+      const skills = new SkillsClient(client);
+      expect((await skills.list()).skills).toHaveLength(catalog.entries.length);
+      const entry = await skills.get("skill://blockbench/blockbench-use/SKILL.md");
+      if (hasSkillCache) expect((await skills.read(entry.skill)).verified).toBe(true);
+      const result = await client.callTool({ name: "modern_echo", arguments: { label: "hello" }, _meta: { progressToken: "modern-progress" } });
+      expect(result.content).toEqual([{ type: "text", text: "hello:modern-net-test" }]);
+      expect((await client.callTool({ name: "modern_echo", arguments: { label: "" } })).isError).toBe(true);
+      expect(sessions.size).toBe(0);
+      expect(sessionManager.getConnectionStats().active).toBe(0);
+    } finally {
+      await client.close();
+      removeTool("modern_echo");
+    }
+  });
+
   test("answers pipelined requests in order while an earlier one is still running", async () => {
     const tool = registerWaitingTool("net_test_wait_pipelined");
     try {
@@ -269,21 +413,21 @@ describe("createNetServer connections", () => {
 });
 
 describe("createNetServer pending calls", () => {
-  test("answers a cancelled call with -32800 and aborts the tool's signal", async () => {
+  test.each([7, 0])("answers cancelled call %i with -32800 and aborts the tool's signal", async (id) => {
     const tool = registerWaitingTool("net_test_cancel");
     try {
       const [server] = await start("127.0.0.1");
       const port = portOf(server);
       const sessionId = await initialize(port);
-      const call = request(port, mcpPost(port, sessionId), toolCall(7, "net_test_cancel"));
+      const call = request(port, mcpPost(port, sessionId), toolCall(id, "net_test_cancel"));
       await tool.started;
 
-      const cancel = await request(port, mcpPost(port, sessionId), cancellation({ requestId: 7, reason: "test" }));
+      const cancel = await request(port, mcpPost(port, sessionId), cancellation({ requestId: id, reason: "test" }));
       expect(cancel.status).toBe(202);
 
       const answered = await call;
       expect(answered.status).toBe(200);
-      expect(JSON.parse(answered.body)).toMatchObject({ id: 7, error: { code: -32800 } });
+      expect(JSON.parse(answered.body)).toMatchObject({ id, error: { code: -32800 } });
       expect(tool.signal?.aborted).toBe(true);
     } finally {
       removeTool("net_test_cancel");
@@ -291,7 +435,6 @@ describe("createNetServer pending calls", () => {
   });
 
   test.each([
-    ["requestId 0, which the SDK ignores", 0, { requestId: 0 }],
     ["a malformed reason, which the SDK rejects", 9, { requestId: 9, reason: 123 }],
   ])("a cancellation the SDK does not act on (%s) leaves the call to answer normally", async (_label, id, params) => {
     const tool = registerWaitingTool("net_test_not_cancelled");

@@ -1,4 +1,4 @@
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { Tool } from "@modelcontextprotocol/server";
 import type { Suite } from "./config";
 import type { IContext } from "./context";
 import { CostCapReached } from "./cost";

@@ -1,9 +1,10 @@
 /// <reference types="three" />
 /// <reference types="blockbench-types" />
 import { VERSION } from "@/lib/constants";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ErrorCode, McpError, type RequestId } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer, ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server";
+import type { JSONRPCRequest, RequestId, ServerContext } from "@modelcontextprotocol/server";
 import { withResourceErrors } from "@/lib/resourceErrors";
+import { registerSkills } from "@/lib/skills";
 
 let serverInstance: McpServer | null = null;
 
@@ -29,10 +30,6 @@ export function createServer(options: ICreateServerOptions = {}): McpServer {
     version: VERSION,
   }, {
     ...(instructions ? { instructions } : {}),
-    capabilities: {
-      tools: { listChanged: true },
-      resources: { listChanged: true },
-    },
     debouncedNotificationMethods: [
       "notifications/tools/list_changed",
       "notifications/resources/list_changed",
@@ -48,38 +45,46 @@ export function createServer(options: ICreateServerOptions = {}): McpServer {
     running.clear();
     onclose?.();
   };
-  // SDK 1.x parses resource URLs before invoking registered resource callbacks.
+  // The SDK parses resource URLs before invoking registered resource callbacks.
   // Wrap its public handler registration boundary so malformed URLs are Invalid
   // Params, while keeping SDK routing, templates, and capability handling intact.
   // Each handler also gets its own abort signal, aborted when the SDK cancels the
   // request (reported through onRequestCancelled) or when the connection closes.
-  const setRequestHandler = server.server.setRequestHandler.bind(server.server);
-  server.server.setRequestHandler = (schema, handler) => setRequestHandler(schema, async (request, extra) => {
-    const controller = new AbortController();
-    const cancel = (): void => {
-      controller.abort(extra.signal.reason);
-      options.onRequestCancelled?.(extra.requestId);
-    };
-    // A cancellation sent in the same batch as its request is processed first.
-    if (extra.signal.aborted) cancel();
-    else extra.signal.addEventListener("abort", cancel, { once: true });
-    running.add(controller);
-    const scoped = { ...extra, signal: controller.signal };
-    try {
-      if (request.method !== "resources/read") return await handler(request, scoped);
-      const uri: unknown = request.params?.uri;
-      try {
-        if (typeof uri !== "string") throw new Error("Resource URI must be a string.");
-        new URL(uri);
-      } catch {
-        throw new McpError(ErrorCode.InvalidParams, "Invalid resource URI.", { uri });
-      }
-      return await withResourceErrors(() => handler(request, scoped), uri);
-    } finally {
-      running.delete(controller);
-      extra.signal.removeEventListener("abort", cancel);
-    }
+  server.server.setRequestHandler = new Proxy(server.server.setRequestHandler, {
+    apply(target, receiver, args: unknown[]) {
+      const handler = args.at(-1);
+      if (typeof handler !== "function") throw new TypeError("Expected an MCP request handler.");
+      const wrapped = async (request: JSONRPCRequest, extra: ServerContext): Promise<unknown> => {
+        const controller = new AbortController();
+        const cancel = (): void => {
+          controller.abort(extra.mcpReq.signal.reason);
+          options.onRequestCancelled?.(extra.mcpReq.id);
+        };
+        // A cancellation sent in the same batch as its request is processed first.
+        if (extra.mcpReq.signal.aborted) cancel();
+        else extra.mcpReq.signal.addEventListener("abort", cancel, { once: true });
+        running.add(controller);
+        const scoped = { ...extra, mcpReq: { ...extra.mcpReq, signal: controller.signal } };
+        try {
+          if (request.method !== "resources/read") return await handler(request, scoped);
+          const uri: unknown = request.params?.uri;
+          try {
+            if (typeof uri !== "string") throw new Error("Resource URI must be a string.");
+            new URL(uri);
+          } catch {
+            throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid resource URI.", { uri });
+          }
+          return await withResourceErrors(() => handler(request, scoped), uri);
+        } finally {
+          running.delete(controller);
+          extra.mcpReq.signal.removeEventListener("abort", cancel);
+        }
+      };
+      return Reflect.apply(target, receiver, [...args.slice(0, -1), wrapped]);
+    },
   });
+  server.server.registerCapabilities({ tools: { listChanged: true }, resources: { listChanged: true } });
+  registerSkills(server);
   return server;
 }
 

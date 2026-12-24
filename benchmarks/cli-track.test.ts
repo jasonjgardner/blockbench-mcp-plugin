@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult, Tool } from "@modelcontextprotocol/server";
 import { BudgetFailure, McpFailure } from "./agent";
 import { CliAgent } from "./cli-agent";
 import { modelSchema, suiteSchema } from "./config";

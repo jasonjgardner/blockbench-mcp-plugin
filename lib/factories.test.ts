@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import type { ProgressNotification } from "@modelcontextprotocol/client";
 import { z } from "zod";
-import { ProgressNotificationSchema, ToolListChangedNotificationSchema, type ProgressNotification } from "@modelcontextprotocol/sdk/types.js";
 import {
   createTool,
   createPrompt,
   getAllToolDefinitions,
   getAllPromptDefinitions,
+  onRegistryChanged,
   prompts,
   registerPromptsOnServer,
   registerToolsOnServer,
@@ -77,6 +77,34 @@ async function connectClient(mode: RegistrationMode): Promise<Client> {
   return client;
 }
 
+test("registry listeners see one complete snapshot per availability change", () => {
+  installGlobals({ Condition: (condition: () => boolean) => condition() });
+  let selected = "";
+  for (const name of ["first", "second"]) {
+    createTool(name, {
+      description: "Requires selection.", parameters: z.object({}),
+      condition: () => selected === name,
+      execute: async () => "done",
+    });
+  }
+  const snapshots: string[][] = [];
+  const unsubscribe = onRegistryChanged(change => {
+    if (change === "tools") snapshots.push(Object.keys(tools).filter(name => tools[name].enabled));
+  });
+  try {
+    selected = "first";
+    refreshToolAvailability();
+    expect(snapshots).toEqual([["first"]]);
+    selected = "second";
+    refreshToolAvailability();
+    expect(snapshots).toEqual([["first"], ["second"]]);
+    refreshToolAvailability();
+    expect(snapshots).toHaveLength(2);
+  } finally {
+    unsubscribe();
+  }
+});
+
 describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode) => {
   test("registers typed prompt arguments and SDK prompt results", async () => {
     const argsSchema = z.object({ name: z.string().describe("Name to greet.") });
@@ -111,9 +139,9 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     const otherClient = await connectClient("session");
     const progress = mock((_notification: ProgressNotification) => {});
     const otherProgress = mock(() => {});
-    client.setNotificationHandler(ProgressNotificationSchema, progress);
+    client.setNotificationHandler('notifications/progress', progress);
     otherClient.setNotificationHandler(
-      ProgressNotificationSchema,
+      'notifications/progress',
       otherProgress,
     );
     const result = await client.callTool(
@@ -190,8 +218,8 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
       const second = await connectClient("session");
       const firstNotification = mock(() => {});
       const secondNotification = mock(() => {});
-      first.setNotificationHandler(ToolListChangedNotificationSchema, firstNotification);
-      second.setNotificationHandler(ToolListChangedNotificationSchema, secondNotification);
+      first.setNotificationHandler('notifications/tools/list_changed', firstNotification);
+      second.setNotificationHandler('notifications/tools/list_changed', secondNotification);
       expect((await first.listTools()).tools.map(tool => tool.name)).toEqual(["list_modes", "set_mode"]);
 
       const switched = await first.callTool({ name: "set_mode", arguments: { mode_id: "animate" } });
@@ -231,8 +259,8 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     const second = await connectClient("session");
     const firstNotification = mock(() => {});
     const secondNotification = mock(() => {});
-    first.setNotificationHandler(ToolListChangedNotificationSchema, firstNotification);
-    second.setNotificationHandler(ToolListChangedNotificationSchema, secondNotification);
+    first.setNotificationHandler('notifications/tools/list_changed', firstNotification);
+    second.setNotificationHandler('notifications/tools/list_changed', secondNotification);
     expect(first.getServerCapabilities()?.tools).toEqual({ listChanged: true });
     expect((await first.listTools()).tools).toEqual([]);
     expect((await second.listTools()).tools).toEqual([]);
@@ -255,8 +283,7 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     expect((await second.listTools()).tools).toEqual([]);
     expect(firstNotification).toHaveBeenCalledTimes(2);
     expect(secondNotification).toHaveBeenCalledTimes(2);
-    const result = await first.callTool({ name: "conditional_one", arguments: {} });
-    expect(result.isError).toBe(true);
+    await expect(first.callTool({ name: "conditional_one", arguments: {} })).rejects.toMatchObject({ code: -32602 });
   });
 
   test("rechecks conditions before execution even when a client has a stale enabled list", async () => {

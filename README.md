@@ -260,9 +260,30 @@ See the [OpenCode MCP configuration reference](https://opencode.ai/docs/mcp-serv
 
 [See sample project](https://github.com/jasonjgardner/blockbench-mcp-project) for prompt examples.
 
-### [Skills](https://skills.sh/jasonjgardner/blockbench-mcp-project)
+### Skills over MCP
 
-Use Agent Skills to orchestrate tool usage.
+The [Blockbench MCP project](https://github.com/jasonjgardner/blockbench-mcp-project/tree/main/skills) publishes the [standalone skills](https://skills.sh/jasonjgardner/blockbench-mcp-project). To install them directly, run `npx skills add jasonjgardner/blockbench-mcp-project`.
+
+Desktop and headless bundles contain only the [catalog](skills/catalog.json), which pins a project commit. [MCP Skills](https://modelcontextprotocol.io/extensions/skills/overview) clients discover skills through `skills/list` and `skills/get`. Older clients can find `SKILL.md` entries in `resources/list`. Discovery and normal builds work offline.
+
+All skills share the `skill://blockbench/` base. Resolve relative links against the current file URI. For a link to another skill's `SKILL.md`, call `skills/get` with the resolved URI before reading that skill's files.
+
+On `resources/read`, the server tries its local cache first. It requests missing files individually from jsDelivr at the pinned project commit, checks the size and SHA-256 digest, and retains verified bytes in memory. Turn off **Enable Skill CDN** in Blockbench to disable downloads. A missing or mismatched file fails its own read.
+
+For offline file reads, run `bun run skills:cache` once with Git installed. This fetches the pinned commit and verifies the complete catalog before populating `.skill-cache/<revision>/` at the package root. To use an existing checkout with matching content, add `--source ../blockbench-mcp-project`. Local desktop builds also need Blockbench read permission. Keep the cache beside the plugin file for standalone installations or in the repository root for a build in `dist/`.
+
+#### Updating the catalog
+
+Edit skills in the project repository. The [sync workflow](.github/workflows/sync-skills.yml) checks its main branch daily and on manual dispatch. It opens or refreshes a pull request for catalog changes. Enable **Allow GitHub Actions to create and approve pull requests** under repository **Settings → Actions → General** for automatic PR creation. The workflow leaves the merge to a maintainer.
+
+To reproduce the sync locally, use a full project checkout on the desired branch. The generator reads committed Git blobs and pins the last commit affecting a skill. Review the upstream changes and commit only the generated catalog.
+
+```sh
+bun run skills:sync --source ../blockbench-mcp-project
+bun run skills:check --source ../blockbench-mcp-project
+bun run skills:cache --source ../blockbench-mcp-project
+bun test lib/skills.test.ts lib/skillLoader.test.ts
+```
 
 ## Extending from another plugin
 

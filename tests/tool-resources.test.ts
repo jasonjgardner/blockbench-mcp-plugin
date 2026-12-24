@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, expect, test } from "bun:test";
-import { CallToolResultSchema, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { CallToolResultSchema } from "@modelcontextprotocol/core";
 import { useGlobals } from "@/tests/helpers/globals";
 import { loadToolDefinitions, type IToolFixture } from "@/tests/helpers/tool-fixture";
 
