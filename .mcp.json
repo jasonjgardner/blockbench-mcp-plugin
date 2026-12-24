@@ -9,18 +9,16 @@
 		},
 		"bbmodel": {
 			"type": "stdio",
-			"command": "bunx",
+			"command": "npx",
 			"args": [
+				"-y",
 				"github:jasonjgardner/blockbench-mcp-plugin",
 				"--root",
-				"${ROOTDIR}"
+				"${ROOTDIR:-./artifacts}"
 			],
 			"tools": [
 				"*"
-			],
-			"env": {
-				"ROOTDIR": "./artifacts"
-			}
+			]
 		}
 	}
 }

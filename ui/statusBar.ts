@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { sessionManager, type ISession } from "@/lib/sessions";
+import { sessionManager, type IConnection } from "@/lib/sessions";
 import { resolveServerAddress } from "@/server/net-security";
 import statusBarCSS from "@/ui/statusBar.css";
 
@@ -41,7 +41,7 @@ export function statusBarSetup(server: McpServer): void {
   statusBarElement.appendChild(statusIndicator);
 
   // Function to update status based on sessions
-  const updateStatus = (sessions: ISession[]) => {
+  const updateStatus = (sessions: IConnection[]) => {
     const count = sessions.length;
     if (count > 0) {
       statusDot.classList.remove("disconnected");
@@ -57,7 +57,7 @@ export function statusBarSetup(server: McpServer): void {
   };
 
   // Subscribe to session changes
-  unsubscribe = sessionManager.subscribe(updateStatus);
+  unsubscribe = sessionManager.subscribeConnections(updateStatus);
 
   // Click handler to open the MCP panel
   statusIndicator.addEventListener("click", () => {

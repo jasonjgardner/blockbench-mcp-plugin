@@ -33,20 +33,29 @@ export interface ISessionConfig {
   maxSessions: number;
 }
 
-export interface ISession {
+/** Display information shared by legacy sessions and open modern subscriptions. */
+export interface IConnection {
   id: string;
   connectedAt: Date;
   lastActivity: Date;
+  clientName?: string;
+  clientVersion?: string;
+}
+
+export interface ISession extends IConnection {
   lastPingAt?: Date;
   lastPongAt?: Date;
   timeoutHandle?: ReturnType<typeof setTimeout>;
   pingHandle?: ReturnType<typeof setInterval>;
   /** Number of consecutive failed ping attempts */
   failedPings: number;
-  /** Client name from MCP initialize request (e.g., "Claude Code", "Cline") */
-  clientName?: string;
-  /** Client version from MCP initialize request */
-  clientVersion?: string;
+}
+
+interface IConnectionStats {
+  active: number;
+  legacy: number;
+  modernSubscriptions: number;
+  lastModernActivity: Date | null;
 }
 
 type SessionListener = (sessions: ISession[]) => void;
@@ -55,6 +64,8 @@ type PingCallback = (sessionId: string) => Promise<boolean>;
 
 class SessionManager {
   private sessions: Map<string, ISession> = new Map();
+  private modernSubscriptions = new Set<IConnection>();
+  private lastModernActivity: Date | null = null;
   private listeners: Set<SessionListener> = new Set();
   private removalCallback: RemovalCallback | null = null;
   private pingCallback: PingCallback | null = null;
@@ -246,6 +257,35 @@ class SessionManager {
     return this.sessions.size;
   }
 
+  /** Modern requests have no stable session ID. Only open listeners count as connections. */
+  recordModernActivity(): void {
+    this.lastModernActivity = new Date();
+  }
+
+  openModernSubscription(clientName?: string, clientVersion?: string): () => void {
+    const connectedAt = new Date();
+    const connection = { id: crypto.randomUUID(), connectedAt, lastActivity: connectedAt, clientName, clientVersion };
+    this.modernSubscriptions.add(connection);
+    this.notifyListeners();
+    return () => {
+      if (this.modernSubscriptions.delete(connection)) this.notifyListeners();
+    };
+  }
+
+  getConnectionStats(): IConnectionStats {
+    return {
+      active: this.sessions.size + this.modernSubscriptions.size,
+      legacy: this.sessions.size,
+      modernSubscriptions: this.modernSubscriptions.size,
+      lastModernActivity: this.lastModernActivity,
+    };
+  }
+
+  /** The panel and status bar show both protocols. Session ownership remains legacy-only. */
+  subscribeConnections(listener: (connections: IConnection[]) => void): () => void {
+    return this.subscribe(sessions => listener([...sessions, ...this.modernSubscriptions]));
+  }
+
   has(sessionId: string): boolean {
     return this.sessions.has(sessionId);
   }
@@ -296,6 +336,8 @@ class SessionManager {
       this.clearSessionTimers(session);
     }
     this.sessions.clear();
+    this.modernSubscriptions.clear();
+    this.lastModernActivity = null;
     this.listeners.clear();
     this.pingCallback = null;
     this.removalCallback = null;
