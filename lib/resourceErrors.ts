@@ -1,4 +1,4 @@
-import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
+import { ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server";
 
 /**
  * Creates the JSON-RPC Invalid Params error required for an unavailable resource.
@@ -7,8 +7,8 @@ import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
  * @param message - An actionable explanation, without replacing the protocol code.
  * @returns A protocol error to throw from a resource read callback.
  */
-export function resourceNotFound(uri: URL | string, message = "Resource not found."): McpError {
-  return new McpError(ErrorCode.InvalidParams, message, { uri: String(uri) });
+export function resourceNotFound(uri: URL | string, message = "Resource not found."): ProtocolError {
+  return new ProtocolError(ProtocolErrorCode.InvalidParams, message, { uri: String(uri) });
 }
 
 /**
@@ -22,8 +22,8 @@ export async function withResourceErrors<T>(operation: () => T | Promise<T>, uri
   try {
     return await operation();
   } catch (error) {
-    if (error instanceof McpError) throw error;
+    if (error instanceof ProtocolError) throw error;
     const message = error instanceof Error ? error.message : "An unexpected resource operation failed.";
-    throw new McpError(ErrorCode.InternalError, message, uri ? { uri: String(uri) } : undefined);
+    throw new ProtocolError(ProtocolErrorCode.InternalError, message, uri ? { uri: String(uri) } : undefined);
   }
 }

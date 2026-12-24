@@ -2,14 +2,13 @@
 	"servers": {
 		"blockbench": {
 			"url": "http://localhost:3000/bb-mcp",
-			"type": "http",
-			"dev": {
-				"watch": "src/**/*.ts",
-			}
+			"type": "http"
 		},
 		"bbmodel": {
-			"command": "bunx",
+			"type": "stdio",
+			"command": "npx",
 			"args": [
+				"-y",
 				"github:jasonjgardner/blockbench-mcp-plugin",
 				"--root",
 				"${input:rootDir}"
@@ -21,7 +20,7 @@
 			"id": "rootDir",
 			"type": "promptString",
 			"description": "Root directory for headless Blockbench models",
-			"default": "./artifacts"
+			"default": "${workspaceFolder}/models"
 		}
 	]
 }

@@ -1,12 +1,12 @@
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { EmptyResultSchema, type RequestId } from '@modelcontextprotocol/sdk/types.js'
+import { CLIENT_INFO_META_KEY, createMcpHandler, isLegacyRequest, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import type { RequestId, McpServer } from "@modelcontextprotocol/server";
 import type { Server as NetServer, Socket } from 'node:net'
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   registerToolsOnServer,
   registerResourcesOnServer,
   registerPromptsOnServer,
-  refreshToolAvailability
+  refreshToolAvailability,
+  onRegistryChanged
 } from '@/lib/factories'
 import { createServer as createMcpServer } from '@/server/server'
 import { sessionManager, type ISessionConfig } from '@/lib/sessions'
@@ -236,6 +236,17 @@ export default function createNetServer (
   const listenPlan = resolveListenPlan(host)
   /** New sessions whose initialize request is still being handled. */
   const opening = new Set<ISessionEntry>()
+  const modern = createMcpHandler(() => {
+    const server = createMcpServer({ instructions: instructions?.() })
+    registerToolsOnServer(server)
+    registerResourcesOnServer(server)
+    registerPromptsOnServer(server)
+    return server
+  }, { legacy: 'reject', keepAliveMs: keepAliveConfig.sseHeartbeatIntervalMs })
+  const removeRegistryListener = onRegistryChanged(change => {
+    if (change === 'tools') modern.notify.toolsChanged()
+    else modern.notify.resourcesChanged()
+  })
 
   // Apply session configuration if provided
   if (sessionConfig) {
@@ -295,7 +306,6 @@ export default function createNetServer (
       // pending pings.
       await session.server.server.request(
         { method: 'ping' },
-        EmptyResultSchema,
         { timeout: keepAliveConfig.pingTimeoutMs }
       )
       return true
@@ -512,7 +522,7 @@ export default function createNetServer (
             status: 'ok',
             timestamp: new Date().toISOString(),
             sessions: {
-              active: sessionManager.getCount(),
+              ...sessionManager.getConnectionStats(),
               config: sessionManager.getConfig()
             }
           }
@@ -555,6 +565,55 @@ export default function createNetServer (
         }
 
         try {
+const classificationRequest = webRequest.clone()
+          if (!await isLegacyRequest(classificationRequest)) {
+            refreshToolAvailability()
+            const controller = new AbortController()
+            const cancel = (): void => controller.abort(new Error('The MCP connection closed.'))
+            socket.once('close', cancel)
+            try {
+              const response = await modern.fetch(new Request(webRequest, { signal: controller.signal }))
+              if (response.ok) sessionManager.recordModernActivity()
+              const responseHeaders: Record<string, string> = {}
+              response.headers.forEach((value, key) => { responseHeaders[key] = value })
+              if (!response.headers.get('content-type')?.includes('text/event-stream')) {
+                sendResponse(socket, response.status, responseHeaders, await response.text(), answered)
+                continue
+              }
+              sendSSEHeaders(socket, response.status, responseHeaders)
+              const reader = response.body?.getReader()
+              if (reader) {
+                // A tools/call with progress can also use SSE. Only a validated
+                // subscriptions/listen stream represents a persistent client.
+                let endSubscription: (() => void) | undefined
+                if (response.ok && headers['mcp-method'] === 'subscriptions/listen') {
+                  const info: { name?: unknown, version?: unknown } | undefined = JSON.parse(body).params?._meta?.[CLIENT_INFO_META_KEY]
+                  endSubscription = sessionManager.openModernSubscription(
+                    typeof info?.name === 'string' ? info.name : undefined,
+                    typeof info?.version === 'string' ? info.version : undefined
+                  )
+                }
+                const cancelReader = (): void => { void reader.cancel().catch(error => console.error('[MCP] Failed to cancel modern stream:', error)) }
+                socket.once('close', cancelReader)
+                try {
+                  while (!socket.destroyed) {
+                    const { done, value } = await reader.read()
+                    if (done) break
+                    socket.write(value)
+                  }
+                } finally {
+                  endSubscription?.()
+                  socket.off('close', cancelReader)
+                  cancelReader()
+                }
+              }
+              socketEnded = true
+              socket.end()
+            } finally {
+              socket.off('close', cancel)
+            }
+            continue
+          }
           // Get or create transport for this session
           const sessionId = headers['mcp-session-id']
           let session = sessionId ? sessionTransports.get(sessionId) : null
@@ -899,6 +958,7 @@ export default function createNetServer (
 
   // One listener per address. Without a host, Node would listen on every
   // interface and let other computers on the network drive Blockbench.
+  let remainingListeners = listenPlan.hosts.length
   const httpServers = listenPlan.hosts.map((listenHost) => {
     // `close()` only stops new connections; open keep-alive sockets would keep
     // running this (possibly unloaded) code. Track them and destroy them on close.
@@ -909,6 +969,13 @@ export default function createNetServer (
       onConnection(socket)
     })
     const closeListener = httpServer.close.bind(httpServer)
+    httpServer.once('close', () => {
+      remainingListeners--
+      if (remainingListeners === 0) {
+        removeRegistryListener()
+        void modern.close().catch(error => console.error('[MCP] Failed to close modern handler:', error))
+      }
+    })
     httpServer.close = ((callback?: (err?: Error) => void) => {
       closeListener(callback)
       for (const socket of openSockets) socket.destroy()

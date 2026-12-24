@@ -1,4 +1,4 @@
-import type { CallToolResult, EmbeddedResource } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult, EmbeddedResource } from "@modelcontextprotocol/server";
 
 /**
  * Wraps a JSON-serialisable object as both pretty-printed text and
@@ -8,7 +8,7 @@ import type { CallToolResult, EmbeddedResource } from "@modelcontextprotocol/sdk
  * @param result - Plain object to return; must survive `JSON.stringify`.
  * @returns A tool result carrying the object in both representations.
  */
-export function createJsonResult(result: Record<string, unknown>): CallToolResult {
+export function createJsonResult(result: Record<string, unknown>): CallToolResult & { structuredContent: Record<string, unknown> } {
   return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
 }
 

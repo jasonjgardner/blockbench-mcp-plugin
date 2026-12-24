@@ -1,9 +1,8 @@
 ---
-mode: agent
+name: implement-feature-request
 description: Implements an MCP feature request from a GitHub issue using the standardized feature request template.
-tools: ['githubRepo', 'get_file_contents', 'search_code', 'blockbench']
+disable-model-invocation: true
 ---
-
 # Implement MCP Feature Request
 
 You are implementing a new MCP feature based on a GitHub issue created using the `mcp-feature-request.yml` template. Parse the issue content below and implement the feature according to the specification.

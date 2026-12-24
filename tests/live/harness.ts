@@ -1,6 +1,5 @@
 import { dirname, join } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { desktopSuites, repositoryRoot, type DesktopSuite, type DesktopSuiteName } from "@/build/release-evidence";
 import { DEFAULT_MCP_ENDPOINT, DEFAULT_MCP_PORT, VERSION } from "@/lib/constants";
 import { parseJsonRecord, records } from "./narrow";

@@ -1,7 +1,5 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import type { CallToolResult, Tool, Transport } from "@modelcontextprotocol/client";
 
 /** Deadline for one HTTP exchange and for tool/resource requests. */
 const requestTimeoutMs = 60_000;
@@ -71,7 +69,7 @@ export async function connect(
   return {
     tools: () => collect(),
     call: (name, args = {}) =>
-      client.callTool({ name, arguments: args }, undefined, {
+      client.callTool({ name, arguments: args }, {
         timeout: requestTimeoutMs,
       }) as Promise<CallToolResult>,
     read: (uri) => client.readResource({ uri }, { timeout: requestTimeoutMs }),

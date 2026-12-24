@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
-import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/core";
 import { MAX_OFFSCREEN_VIEWS } from "@/lib/constants";
 import { isRecord } from "@/tests/helpers/assertions";
 import { installGlobals, useGlobals } from "@/tests/helpers/globals";

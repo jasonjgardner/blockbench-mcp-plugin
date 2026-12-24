@@ -28,11 +28,14 @@
     "release:verify": "bun run build/verify-desktop.ts",
     "release:tag": "bun run build/release-tag.ts",
     "prompts:build": "bun run ./build/generate-manifest.ts",
-    "dev": "bun run prompts:build && bun run ./build --sourcemap",
+    "skills:check": "bun run build/skills.ts check",
+    "skills:sync": "bun run build/skills.ts sync",
+    "skills:cache": "bun run build/skills.ts cache",
+    "dev": "bun run prompts:build && bun run skills:check && bun run ./build --sourcemap",
     "dev:watch": "bun run prompts:build && bun run dev --watch",
-    "build": "bun run prompts:build && bun run ./build --minify",
+    "build": "bun run prompts:build && bun run skills:check && bun run ./build --minify",
     "headless": "bun run headless/index.ts",
-    "build:headless": "bun build headless/index.ts --target bun --outfile dist/headless/blockbench-mcp-headless.js",
+    "build:headless": "bun run skills:check && bun build headless/index.ts --target bun --outfile dist/headless/blockbench-mcp-headless.js",
     "docs:build": "bun run ./build/docs.ts",
     "docs:serve": "bun run docs/index.html",
     "docs": "bun run prompts:build && bun run docs:build && bun run docs:serve",
@@ -40,16 +43,18 @@
   },
   "dependencies": {
     "zod": "^3.25.76",
-    "@modelcontextprotocol/sdk": "^1.25.3",
-    "bun": "^1.3.8"
+    "bun": "^1.3.8",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/core": "^2.4.0",
+    "zod-to-json-schema": "^3.25.1"
   },
   "devDependencies": {
     "@types/bun": "^1.3.8",
     "blockbench-types": "5.2.0-beta.2",
     "replicate": "^1.4.0",
     "tinycolor2": "^1.6.0",
-    "typescript": "^5.9.3",
-    "zod-to-json-schema": "^3.25.1"
+    "typescript": "^5.9.3"
   },
   "bin": {
     "blockbench-mcp-headless": "bin/blockbench-mcp-headless.mjs"
