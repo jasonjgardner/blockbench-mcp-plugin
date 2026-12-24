@@ -84,13 +84,11 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Set up Node.js for skill scripts
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Verify pinned skill files and cache them for transport tests
+        run: bun run skills:cache
 
       - name: Run regression tests
         run: bun test
@@ -100,9 +98,6 @@ jobs:
         run: bun run release:verify
 
       - name: Build plugin
-        env:
-          # A preview or nightly can contain different skills than the latest tag.
-          MCP_SKILL_REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bun run build
 
       - name: Build docs

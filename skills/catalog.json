@@ -1,4 +1,8 @@
 {
+  "source": {
+    "repository": "jasonjgardner/blockbench-mcp-project",
+    "revision": "f0afce4a76f2ec8b59b174310fc33eb2edcd9256"
+  },
   "entries": [
     {
       "uri": "skill://blockbench-albedo-to-pbr/SKILL.md",

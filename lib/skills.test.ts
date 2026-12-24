@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { hasSkillCache } from "@/tests/helpers/skill-cache";
 import { Client, InMemoryTransport, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { createMcpHandler } from "@modelcontextprotocol/server";
@@ -12,7 +12,9 @@ import { BbRenderer } from "@/headless/render/bb-render";
 import catalog from "@/skills/catalog.json";
 
 test("the bundled skill index contains discovery metadata only", () => {
-  expect(Object.keys(catalog)).toEqual(["entries"]);
+  expect(Object.keys(catalog).sort()).toEqual(["entries", "source"]);
+  expect(catalog.source.repository).toBe("jasonjgardner/blockbench-mcp-project");
+  expect(catalog.source.revision).toMatch(/^[0-9a-f]{40}$/);
   for (const entry of catalog.entries) {
     expect(Object.keys(entry).sort()).toEqual(["frontmatter", "resources", "uri"]);
     for (const file of entry.resources) expect(Object.keys(file).sort()).toEqual(["digest", "size", "uri"]);
@@ -33,7 +35,7 @@ const factories = {
 };
 
 describe.each(Object.entries(factories))("%s Skills extension", (_name, factory) => {
-  test("modern discovery, complete manifests and every file verify against the vendored snapshot", async () => {
+  test("modern discovery exposes the complete pinned manifests", async () => {
     const handler = createMcpHandler(factory);
     const client = new Client({ name: "skills-test", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
     const transport = new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), {
@@ -46,40 +48,47 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
       expect(skills.supported).toBe(true);
       expect(skills.directoryRead).toBe(true);
       const listing = await skills.list();
-      expect(listing.skills).toHaveLength(15);
+      expect(listing.skills).toEqual(catalog.entries);
       expect(listing.invalid).toEqual([]);
       expect(listing).toMatchObject({ ttlMs: 300_000, cacheScope: "public" });
       expect(listing.skills.some(entry => entry.uri === "skill://blockbench-plugins/SKILL.md")).toBe(true);
-      const servedFiles = new Set<string>();
       for (const entry of listing.skills) {
         expect((await skills.get(entry.uri)).skill).toEqual(entry);
-        const resource = await skills.read(entry);
-        expect(resource.verified).toBe(true);
-        expect(resource.frontmatter).toEqual(entry.frontmatter);
         if (entry.resources === "dynamic") throw new Error("Bundled skills must have complete manifests.");
         expect(entry.resources.length).toBeLessThanOrEqual(512);
         expect(entry.resources.reduce((sum, file) => sum + file.size, 0)).toBeLessThanOrEqual(16_777_216);
         for (const file of entry.resources) {
           expect(file.uri).not.toContain("__pycache__");
           expect(file.uri).not.toContain("/node_modules/");
-          const read = await skills.read(entry, file.uri);
-          const path = file.uri.slice("skill://".length).split("/").map(decodeURIComponent);
-          const vendored = new Uint8Array(await Bun.file(join(import.meta.dir, "..", "skills", ...path)).arrayBuffer());
-          expect(read.bytes).toEqual(vendored);
-          expect(read.bytes.byteLength).toBe(file.size);
-          expect(`sha256:${createHash("sha256").update(read.bytes).digest("hex")}`).toBe(file.digest);
-          servedFiles.add(path.join("/"));
         }
       }
-      // Catch new, deleted or renamed files even if the checked-in catalog was not regenerated.
-      const sourceFiles = new Bun.Glob("blockbench-*/**/*").scanSync({
-        cwd: join(import.meta.dir, "..", "skills"), onlyFiles: true,
-      });
-      const expected = [...sourceFiles].map(path => path.replaceAll("\\", "/"))
-        .filter(path => !/(^|\/)(node_modules|__pycache__|catalog\.json)(\/|$)|\.pyc$/.test(path));
-      expect([...servedFiles].sort()).toEqual(expected.sort());
       const legacyResources = await client.listResources();
-      expect(legacyResources.resources.filter(resource => resource.uri.startsWith("skill://"))).toHaveLength(15);
+      expect(legacyResources.resources.filter(resource => resource.uri.startsWith("skill://"))).toHaveLength(catalog.entries.length);
+    } finally {
+      await client.close();
+      await handler.close();
+    }
+  });
+
+  test.skipIf(!hasSkillCache)("every file verifies against its pinned digest after skills:cache", async () => {
+    const handler = createMcpHandler(factory);
+    const client = new Client({ name: "skill-reads", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    try {
+      await client.connect(new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), {
+        fetch: (url, init) => handler.fetch(new Request(url, init)),
+      }));
+      const skills = new SkillsClient(client);
+      for (const entry of (await skills.list()).skills) {
+        const resource = await skills.read(entry);
+        expect(resource.verified).toBe(true);
+        expect(resource.frontmatter).toEqual(entry.frontmatter);
+        if (entry.resources === "dynamic") throw new Error("Expected a static manifest.");
+        for (const file of entry.resources) {
+          const read = await skills.read(entry, file.uri);
+          expect(read.bytes.byteLength).toBe(file.size);
+          expect(`sha256:${createHash("sha256").update(read.bytes).digest("hex")}`).toBe(file.digest);
+        }
+      }
     } finally {
       await client.close();
       await handler.close();
@@ -126,8 +135,10 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
       expect(client.getProtocolEra()).toBe("legacy");
       const listing = await client.listResources();
       expect(listing.resources).toContainEqual(expect.objectContaining({ uri: "skill://blockbench-use/SKILL.md" }));
-      const read = await client.readResource({ uri: "skill://blockbench-use/SKILL.md" });
-      expect(read.contents[0]).toMatchObject({ mimeType: "text/markdown", text: expect.stringContaining("name: blockbench-use") });
+      if (hasSkillCache) {
+        const read = await client.readResource({ uri: "skill://blockbench-use/SKILL.md" });
+        expect(read.contents[0]).toMatchObject({ mimeType: "text/markdown", text: expect.stringContaining("name: blockbench-use") });
+      }
     } finally {
       await client.close();
       await server.close();

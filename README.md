@@ -262,13 +262,26 @@ See the [OpenCode MCP configuration reference](https://opencode.ai/docs/mcp-serv
 
 ### Skills over MCP
 
-The desktop and headless bundles contain only the [skill catalog](skills/catalog.json). Clients that support the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) discover skills through `skills/list` or `skills/get`. Older clients can find `SKILL.md` entries in `resources/list`. Only `resources/read` loads a file. The server checks its byte count and SHA-256 digest against the catalog before serving it and caches successful reads in memory.
+The [Blockbench MCP project](https://github.com/jasonjgardner/blockbench-mcp-project/tree/main/skills) publishes the [standalone skills](https://skills.sh/jasonjgardner/blockbench-mcp-project). To install them directly, run `npx skills add jasonjgardner/blockbench-mcp-project`.
 
-The headless package reads from its own [skills directory](skills/). A desktop plugin loaded from a local file can use that directory when Blockbench grants read access. For a missing file, the server requests that file from jsDelivr at the build's Git revision or version tag. In Blockbench, turn off **Enable Skill CDN** to disallow these downloads. Unavailable or mismatched files fail individually without interrupting the rest of the server.
+Desktop and headless bundles contain only the [catalog](skills/catalog.json), which pins a project commit. [MCP Skills](https://modelcontextprotocol.io/extensions/skills/overview) clients discover skills through `skills/list` and `skills/get`. Older clients can find `SKILL.md` entries in `resources/list`. Discovery and normal builds work offline.
 
-For local processing, copy the required scripts and supporting files into a working project, preserving their relative paths. Use Node.js 22.2 or newer and follow the dependency instructions in each skill. The Blender render worker and two Substance Painter scripts run inside those applications with their embedded Python interpreters. No separate Python installation is needed.
+On `resources/read`, the server tries its local cache first. It requests missing files individually from jsDelivr at the pinned project commit, checks the size and SHA-256 digest, and retains verified bytes in memory. Turn off **Enable Skill CDN** in Blockbench to disable downloads. A missing or mismatched file fails its own read.
 
-After editing a skill, run `bun run skills:build` and commit the updated `skills/catalog.json`. Run `bun test lib/skills.test.ts lib/skillLoader.test.ts` to verify discovery, file contents, downloads and digests. For a preview build, set `MCP_SKILL_REF` to the published commit SHA before running `bun run build` or `bun run build:headless`. Both default to the package version tag. The [standalone skills](https://skills.sh/jasonjgardner/blockbench-mcp-project) are also available for local installation.
+For offline file reads, run `bun run skills:cache` once with Git installed. This fetches the pinned commit and verifies the complete catalog before populating `.skill-cache/<revision>/` at the package root. To use an existing checkout with matching content, add `--source ../blockbench-mcp-project`. Local desktop builds also need Blockbench read permission. Keep the cache beside the plugin file for standalone installations or in the repository root for a build in `dist/`.
+
+#### Updating the catalog
+
+Edit skills in the project repository. The [sync workflow](.github/workflows/sync-skills.yml) checks its main branch daily and on manual dispatch. It opens or refreshes a pull request for catalog changes. Enable **Allow GitHub Actions to create and approve pull requests** under repository **Settings → Actions → General** for automatic PR creation. The workflow leaves the merge to a maintainer.
+
+To reproduce the sync locally, use a full project checkout on the desired branch. The generator reads committed Git blobs and pins the last commit affecting a skill. Review the upstream changes and commit only the generated catalog.
+
+```sh
+bun run skills:sync --source ../blockbench-mcp-project
+bun run skills:check --source ../blockbench-mcp-project
+bun run skills:cache --source ../blockbench-mcp-project
+bun test lib/skills.test.ts lib/skillLoader.test.ts
+```
 
 ## Extending from another plugin
 

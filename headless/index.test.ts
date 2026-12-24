@@ -6,6 +6,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { Client } from "@modelcontextprotocol/client";
 import type { CallToolResult } from "@modelcontextprotocol/client";
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
+import { hasSkillCache } from "@/tests/helpers/skill-cache";
+import catalog from "@/skills/catalog.json";
 
 /** Starts the real stdio server, with the OS temp directory pointed at `temp`. */
 async function startServer(root: string, temp: string, modern = false): Promise<Client> {
@@ -41,9 +43,9 @@ describe("headless CLI", () => {
     try {
       expect(client.getProtocolEra()).toBe("modern");
       const skills = new SkillsClient(client);
-      expect((await skills.list()).skills).toHaveLength(15);
+      expect((await skills.list()).skills).toHaveLength(catalog.entries.length);
       const entry = await skills.get("skill://blockbench-modeling/SKILL.md");
-      expect((await skills.read(entry.skill)).verified).toBe(true);
+      if (hasSkillCache) expect((await skills.read(entry.skill)).verified).toBe(true);
       await client.callTool({ name: "bbmodel_create", arguments: { file: "modern.bbmodel" } });
       const model: unknown = await Bun.file(join(root, "modern.bbmodel")).json();
       expect(model).toMatchObject({ ai_used: true, ai_agents: "cli-test" });

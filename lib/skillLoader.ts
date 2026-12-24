@@ -1,10 +1,11 @@
 import type { SkillResourceEntry } from "@modelcontextprotocol/server/ext/skills";
 import { isAbsoluteLocalPath } from "@/lib/local-files";
-import { getSkillRef } from "@/macros/getSkillRef" with { type: "macro" };
+import { skillCacheRoot } from "@/lib/skillSource";
+import catalog from "@/skills/catalog.json";
 
 interface SkillLoaderOptions {
-  baseUrl: string;
-  readLocal?: (path: string) => Promise<Uint8Array | undefined>;
+  source: { repository: string; revision: string };
+  readLocal?: (path: string, cacheRoot: string) => Promise<Uint8Array | undefined>;
   cdnEnabled?: () => boolean;
   fetch?: typeof globalThis.fetch;
 }
@@ -36,6 +37,10 @@ async function download(url: string, size: number, request: typeof globalThis.fe
 
 /** Only pass entries from the build-time catalog, never raw client-supplied URIs. */
 export function createSkillLoader(options: SkillLoaderOptions) {
+  // The standalone skills are versioned independently from the plugin.
+  const { source } = options;
+  const cacheRoot = skillCacheRoot(source);
+  const baseUrl = `https://cdn.jsdelivr.net/gh/${source.repository}@${source.revision}/skills/`;
   const cache = new Map<string, Promise<Uint8Array>>();
 
   async function load(file: SkillResourceEntry): Promise<Uint8Array> {
@@ -43,10 +48,11 @@ export function createSkillLoader(options: SkillLoaderOptions) {
     if (!file.uri.startsWith("skill://") || segments.some(s => !s || s === "." || s === ".." || /[\\/:\0]/.test(s))) {
       throw new Error("Invalid skill file path.");
     }
-    let bytes = await options.readLocal?.(segments.join("/"));
+    if (!/^sha256:[a-f0-9]{64}$/.test(file.digest)) throw new Error("Invalid skill digest.");
+    let bytes = await options.readLocal?.(file.digest.slice(7), cacheRoot);
     if (!bytes) {
       if (options.cdnEnabled?.() === false) throw new Error("Skill file unavailable locally and Skill CDN disabled.");
-      const url = options.baseUrl + segments.map(encodeURIComponent).join("/");
+      const url = baseUrl + segments.map(encodeURIComponent).join("/");
       bytes = await download(url, file.size, options.fetch ?? globalThis.fetch);
     }
     if (bytes.byteLength !== file.size) throw new Error(`Size mismatch for ${file.uri}.`);
@@ -71,18 +77,18 @@ export function createSkillLoader(options: SkillLoaderOptions) {
 }
 
 /** Resolve from the installed package, independent of the client's working directory or model roots. */
-async function readLocal(path: string): Promise<Uint8Array | undefined> {
+async function readLocal(path: string, cacheRoot: string): Promise<Uint8Array | undefined> {
   if (typeof Bun !== "undefined") {
     // Source lives in lib/. The standalone build lives in dist/headless/.
     const root = /[\\/]dist[\\/]headless$/.test(import.meta.dir) ? "../.." : "..";
-    const file = Bun.file(`${import.meta.dir}/${root}/skills/${path}`);
+    const file = Bun.file(`${import.meta.dir}/${root}/${cacheRoot}/${path}`);
     return await file.exists() ? new Uint8Array(await file.arrayBuffer()) : undefined;
   }
   const plugin = typeof Plugins !== "undefined" ? Plugins.registered?.mcp : undefined;
   if (plugin?.source !== "file" || !plugin.path || !isAbsoluteLocalPath(plugin.path)) return undefined;
   const paths = requireNativeModule("path");
   const dir = paths.dirname(plugin.path);
-  const scope = paths.resolve(dir, paths.basename(dir) === "dist" ? ".." : ".", "skills");
+  const scope = paths.resolve(dir, paths.basename(dir) === "dist" ? ".." : ".", cacheRoot);
   const options = { scope, optional: true, show_permission_dialog: false };
   const fs = requireNativeModule("fs", options);
   if (!fs) return undefined;
@@ -95,7 +101,7 @@ async function readLocal(path: string): Promise<Uint8Array | undefined> {
 }
 
 export const loadSkillFile = createSkillLoader({
-  baseUrl: `https://cdn.jsdelivr.net/gh/jasonjgardner/blockbench-mcp-plugin@${encodeURIComponent(getSkillRef())}/skills/`,
+  source: catalog.source,
   readLocal,
   cdnEnabled: () => typeof Settings === "undefined" || Settings.get("mcp_skill_cdn_enabled") !== false,
 });
