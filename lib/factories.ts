@@ -298,7 +298,7 @@ function registerToolOnServer(server: McpServer, name: string, definition: ITool
   const registration = server.registerTool(name, {
     title: definition.title,
     description: definition.description,
-    inputSchema: standardSchema(definition.parameterSchema),
+    inputSchema: standardSchema(definition.parameterSchema, true),
     annotations: definition.annotations,
   }, async (args, extra) => {
     const clientInfo: unknown = Reflect.get(extra.mcpReq.envelope ?? {}, "io.modelcontextprotocol/clientInfo");
