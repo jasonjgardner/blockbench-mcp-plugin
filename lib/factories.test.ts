@@ -7,6 +7,7 @@ import {
   createPrompt,
   getAllToolDefinitions,
   getAllPromptDefinitions,
+  onRegistryChanged,
   prompts,
   registerPromptsOnServer,
   registerToolsOnServer,
@@ -75,6 +76,34 @@ async function connectClient(mode: RegistrationMode): Promise<Client> {
   await client.connect(clientTransport);
   return client;
 }
+
+test("registry listeners see one complete snapshot per availability change", () => {
+  installGlobals({ Condition: (condition: () => boolean) => condition() });
+  let selected = "";
+  for (const name of ["first", "second"]) {
+    createTool(name, {
+      description: "Requires selection.", parameters: z.object({}),
+      condition: () => selected === name,
+      execute: async () => "done",
+    });
+  }
+  const snapshots: string[][] = [];
+  const unsubscribe = onRegistryChanged(change => {
+    if (change === "tools") snapshots.push(Object.keys(tools).filter(name => tools[name].enabled));
+  });
+  try {
+    selected = "first";
+    refreshToolAvailability();
+    expect(snapshots).toEqual([["first"]]);
+    selected = "second";
+    refreshToolAvailability();
+    expect(snapshots).toEqual([["first"], ["second"]]);
+    refreshToolAvailability();
+    expect(snapshots).toHaveLength(2);
+  } finally {
+    unsubscribe();
+  }
+});
 
 describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode) => {
   test("registers typed prompt arguments and SDK prompt results", async () => {

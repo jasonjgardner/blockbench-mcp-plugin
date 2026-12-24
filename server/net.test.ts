@@ -203,6 +203,37 @@ describe("createNetServer listen addresses", () => {
 });
 
 describe("createNetServer request checks", () => {
+  test.each(["legacy", "modern"])("accepts a %s tool call above the SDK's 4 MiB default", async (era) => {
+    const mode = era === "legacy" ? "legacy" : { pin: "2026-07-28" };
+    const client = new Client({ name: "large-body-test", version: "1" }, { versionNegotiation: { mode } });
+    const name = "net_test_upload_size";
+    createTool(name, {
+      description: "Report the received payload length.",
+      parameters: z.object({ data: z.string() }),
+      execute: async ({ data }) => String(data.length),
+    });
+    try {
+      const [server] = await start("127.0.0.1");
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`)));
+      expect(client.getProtocolEra()).toBe(era);
+      const data = "x".repeat(4 * 1024 * 1024);
+      const result = await client.callTool({ name, arguments: { data } });
+      expect(result.content).toEqual([{ type: "text", text: String(data.length) }]);
+    } finally {
+      await client.close();
+      removeTool(name);
+    }
+  });
+
+  test("rejects a body one byte over 16 MiB before reading it", async () => {
+    const [server] = await start("127.0.0.1");
+    const port = portOf(server);
+    const connection = rawConnection(port);
+    connection.socket.write([...mcpPost(port), `Content-Length: ${16 * 1024 * 1024 + 1}`, "", ""].join("\r\n"));
+    await connection.closed;
+    expect(splitResponses(connection.received())[0]?.status).toBe(413);
+  });
+
   test("serves requests with a loopback Host", async () => {
     const [server] = await start("127.0.0.1");
     const port = portOf(server);

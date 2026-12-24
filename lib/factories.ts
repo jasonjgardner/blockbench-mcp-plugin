@@ -278,8 +278,8 @@ export function refreshToolAvailability(): void {
       }
       registration.disable();
     });
-    if (changed) notifyRegistryChanged("tools");
   });
+  if (changed) notifyRegistryChanged("tools");
 }
 
 function registerToolOnServer(server: McpServer, name: string, definition: IToolDefinition): void {
