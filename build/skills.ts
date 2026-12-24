@@ -1,18 +1,23 @@
-import { execFileSync } from "node:child_process";
-import { chmod, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { parseArgs, isDeepStrictEqual } from "node:util";
+import { parseArgs } from "node:util";
 import { SkillSchema } from "@modelcontextprotocol/core/ext/skills";
 import { skillEntry, type Skill } from "@modelcontextprotocol/server/ext/skills";
 import { skillBaseUri, skillRepository, skillCacheRoot } from "../lib/skillSource";
-import catalog from "../skills/catalog.json";
 
 const root = resolve(import.meta.dir, "..");
-const generated = join(root, "skills/catalog.json");
+const catalogFile = Bun.file(join(root, "skills/catalog.json"));
+const maxGitOutput = 16 * 1024 * 1024;
 
 function git(repository: string, ...args: string[]): Buffer {
-  return execFileSync("git", ["-C", repository, ...args], { maxBuffer: 16 * 1024 * 1024 });
+  const result = Bun.spawnSync(["git", "-C", repository, ...args], { maxBuffer: maxGitOutput });
+  if (result.exitedDueToMaxBuffer) throw new Error(`git ${args[0]} exceeded the ${maxGitOutput}-byte output limit.`);
+  if (!result.success) {
+    const reason = result.stderr.toString().trim() || result.signalCode || `exit code ${result.exitCode}`;
+    throw new Error(`git ${args[0]} failed: ${reason}`);
+  }
+  return result.stdout;
 }
 
 /** Git creates read-only objects which Bun cannot unlink directly on Windows. */
@@ -48,11 +53,11 @@ export async function readSkills(repository: string, revision: string) {
         parts.some(part => !part || /[\\:\x00-\x1f]/.test(part) || [".", "..", "node_modules", "__pycache__"].includes(part))) {
       throw new Error(`Invalid skill path: ${path}`);
     }
-    const bytes = new Uint8Array(git(repository, "cat-file", "blob", oid));
+    const bytes = git(repository, "cat-file", "blob", oid);
     const files = groups.get(name) ?? Object.create(null);
     files[parts.join("/")] = bytes;
     groups.set(name, files);
-    blobs.set(new Bun.CryptoHasher("sha256").update(bytes).digest("hex"), bytes);
+    blobs.set(Bun.SHA256.hash(bytes, "hex"), bytes);
   }
   if (!groups.size) throw new Error("No upstream skills found.");
   const entries: Skill[] = [];
@@ -80,13 +85,14 @@ async function main(): Promise<void> {
     const source = { repository: skillRepository, revision };
     skillCacheRoot(source);
     const { entries } = await readSkills(checkout, revision);
-    await writeFile(generated, JSON.stringify({ source, entries }, null, 2) + "\n");
+    await Bun.write(catalogFile, JSON.stringify({ source, entries }, null, 2) + "\n");
     console.log(`Indexed ${entries.length} skills at ${revision}.`);
     return;
   }
 
+  const catalog = await catalogFile.json();
   const cache = join(root, skillCacheRoot(catalog.source));
-  if (!catalog.entries.length) throw new Error("Empty skill catalog.");
+  if (!Array.isArray(catalog.entries) || !catalog.entries.length) throw new Error("Empty skill catalog.");
   for (const entry of catalog.entries) SkillSchema.parse(entry);
   if (command === "check" && !checkout) return; // Normal builds are offline.
 
@@ -99,11 +105,10 @@ async function main(): Promise<void> {
         `https://github.com/${skillRepository}.git`, catalog.source.revision);
       return readSkills(temporary, catalog.source.revision);
     });
-  if (!isDeepStrictEqual(entries, catalog.entries)) throw new Error("Upstream files do not match the pinned catalog.");
+  if (!Bun.deepEquals(entries, catalog.entries, true)) throw new Error("Upstream files do not match the pinned catalog.");
   if (command === "cache") {
-    await mkdir(cache, { recursive: true });
     // Only digest names, never executable names or upstream paths.
-    for (const [digest, bytes] of blobs) await writeFile(join(cache, digest), bytes);
+    for (const [digest, bytes] of blobs) await Bun.write(join(cache, digest), bytes);
   }
   console.log(`Verified ${entries.length} skills from ${skillRepository}.`);
 }
