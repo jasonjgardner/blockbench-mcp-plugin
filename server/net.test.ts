@@ -4,13 +4,14 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { z } from "zod";
-import { createTool, removeTool } from "@/lib/factories";
+import { createTool, notifyResourceListChanged, refreshToolAvailability, removeTool } from "@/lib/factories";
 import { DEFAULT_MAX_SESSIONS, sessionManager, type ISessionConfig } from "@/lib/sessions";
 import createNetServer, { type NetServer, type SessionTransports } from "@/server/net";
 import { useGlobals } from "@/tests/helpers/globals";
 
 useGlobals(() => ({
   Blockbench: { showQuickMessage: () => {} },
+  Condition: (condition: unknown) => typeof condition === "function" ? condition() : condition !== false,
 }));
 
 const noKeepAlive = { enabled: false, idleTimeoutMs: 0, sseHeartbeatIntervalMs: 0 };
@@ -245,6 +246,46 @@ describe("createNetServer request checks", () => {
 });
 
 describe("createNetServer connections", () => {
+  test("notifies modern subscribers when tools and resources change", async () => {
+    let available = true;
+    let toolChanges = 0;
+    let resourceChanges = 0;
+    const client = new Client({ name: "modern-notifications", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    try {
+      const [server] = await start("127.0.0.1");
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`)));
+      client.setNotificationHandler("notifications/tools/list_changed", () => { toolChanges++; });
+      client.setNotificationHandler("notifications/resources/list_changed", () => { resourceChanges++; });
+      const subscription = await client.listen({ toolsListChanged: true, resourcesListChanged: true });
+      const waitFor = async (predicate: () => boolean): Promise<void> => {
+        for (let i = 0; i < 100 && !predicate(); i++) await Bun.sleep(10);
+        expect(predicate()).toBe(true);
+      };
+
+      createTool("modern_conditional", {
+        description: "Conditional notification fixture.",
+        parameters: z.object({}),
+        condition: () => available,
+        execute: async () => "ok",
+      });
+      await waitFor(() => toolChanges === 1);
+      refreshToolAvailability();
+      await Bun.sleep(20);
+      expect(toolChanges).toBe(1);
+      available = false;
+      refreshToolAvailability();
+      await waitFor(() => toolChanges === 2);
+      notifyResourceListChanged();
+      await waitFor(() => resourceChanges === 1);
+      removeTool("modern_conditional");
+      await waitFor(() => toolChanges === 3);
+      await subscription.close();
+    } finally {
+      removeTool("modern_conditional");
+      await client.close();
+    }
+  });
+
   test("serves modern Skills discovery and validated tools without creating a legacy session", async () => {
     createTool("modern_echo", {
       description: "Protocol migration fixture.",

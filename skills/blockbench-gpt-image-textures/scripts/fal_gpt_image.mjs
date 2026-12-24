@@ -96,7 +96,9 @@ const stamp = Date.now();
 const saved = await Promise.all(json.images.map(async (image, index) => {
   const suffix = json.images.length > 1 ? `_${index + 1}` : "";
   const file = path.join(outDir, `${label}_${stamp}${suffix}.${body.output_format}`);
-  const bytes = Buffer.from(await (await fetch(image.url)).arrayBuffer());
+  const imageResponse = await fetch(image.url);
+  if (!imageResponse.ok) throw new Error(`Image download failed (${imageResponse.status}): ${image.url}`);
+  const bytes = Buffer.from(await imageResponse.arrayBuffer());
   fs.writeFileSync(file, bytes);
   return { file, width: image.width, height: image.height, url: image.url };
 }));

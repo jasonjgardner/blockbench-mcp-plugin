@@ -321,7 +321,7 @@ const myCodec = new Codec('my_codec', {
     
     parse(content, path) {
         // File content → model
-        let data = JSON.parse(content);
+        let data = typeof content === 'string' ? JSON.parse(content) : content;
         newProject(myFormat);
         data.bones.forEach(b => {
             let group = new Group({ name: b.name, origin: b.pivot }).init();

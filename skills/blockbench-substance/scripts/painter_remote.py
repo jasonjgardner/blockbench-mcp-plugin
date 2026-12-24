@@ -118,6 +118,9 @@ def main() -> None:
     if args.result and result_path.is_file():
         report["result"] = decode(result_path.read_text(encoding="utf-8"))
         result_path.unlink()
+        if isinstance(report["result"], dict) and report["result"].get("ok") is False:
+            failed = True
+            report["ok"] = False
     print(json.dumps(report, indent=2))
     sys.exit(1 if failed else 0)
 

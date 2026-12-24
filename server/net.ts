@@ -5,7 +5,8 @@ import {
   registerToolsOnServer,
   registerResourcesOnServer,
   registerPromptsOnServer,
-  refreshToolAvailability
+  refreshToolAvailability,
+  onRegistryChanged
 } from '@/lib/factories'
 import { createServer as createMcpServer } from '@/server/server'
 import { sessionManager, type ISessionConfig } from '@/lib/sessions'
@@ -242,6 +243,10 @@ export default function createNetServer (
     registerPromptsOnServer(server)
     return server
   }, { legacy: 'reject' })
+  const removeRegistryListener = onRegistryChanged(change => {
+    if (change === 'tools') modern.notify.toolsChanged()
+    else modern.notify.resourcesChanged()
+  })
 
   // Apply session configuration if provided
   if (sessionConfig) {
@@ -953,7 +958,10 @@ export default function createNetServer (
     const closeListener = httpServer.close.bind(httpServer)
     httpServer.once('close', () => {
       remainingListeners--
-      if (remainingListeners === 0) void modern.close().catch(error => console.error('[MCP] Failed to close modern handler:', error))
+      if (remainingListeners === 0) {
+        removeRegistryListener()
+        void modern.close().catch(error => console.error('[MCP] Failed to close modern handler:', error))
+      }
     })
     httpServer.close = ((callback?: (err?: Error) => void) => {
       closeListener(callback)

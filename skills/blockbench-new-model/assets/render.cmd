@@ -76,7 +76,7 @@ exit /b 0
 set "GPU=%~1"
 set "SAMPLE_ARG="
 if defined SAMPLES set "SAMPLE_ARG=--samples %SAMPLES%"
-"%BLENDER%" -b "%BLEND%" --python-exit-code 1 -P "%WORKER%" -a -- --gpu %GPU% --out "%FRAMES%" %SAMPLE_ARG% > "%LOGS%\gpu%GPU%.log" 2>&1
+"%BLENDER%" -b "%BLEND%" --python-exit-code 1 -P "%WORKER%" -s %START_FRAME% -e %END_FRAME% -a -- --gpu %GPU% --out "%FRAMES%" %SAMPLE_ARG% > "%LOGS%\gpu%GPU%.log" 2>&1
 > "%LOGS%\gpu%GPU%.done" echo exit %errorlevel%
 exit /b 0
 

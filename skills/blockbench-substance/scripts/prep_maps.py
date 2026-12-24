@@ -58,7 +58,10 @@ def load_float(path: Path) -> np.ndarray:
     elif arr.dtype in (np.float32, np.float64) or img.mode == "F":
         data = arr.astype(np.float32)
     else:
-        data = np.asarray(img.convert("RGBA" if "A" in img.getbands() else "RGB" if len(img.getbands()) >= 3 else "L"))
+        data = np.asarray(img.convert(
+            "RGBA" if "A" in img.getbands() or "transparency" in img.info
+            else "RGB" if img.mode == "P" or len(img.getbands()) >= 3 else "L"
+        ))
         data = data.astype(np.float32) / 255.0
     data = data[..., None] if data.ndim == 2 else data
     return np.clip(data, 0.0, 1.0)

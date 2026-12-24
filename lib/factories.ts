@@ -110,10 +110,23 @@ interface IToolDefinition {
  */
 const toolDefinitions: Record<string, IToolDefinition> = {};
 
+type RegistryChange = "tools" | "resources";
+const registryListeners = new Set<(change: RegistryChange) => void>();
+
+export function onRegistryChanged(listener: (change: RegistryChange) => void): () => void {
+  registryListeners.add(listener);
+  return () => { registryListeners.delete(listener); };
+}
+
+function notifyRegistryChanged(change: RegistryChange): void {
+  registryListeners.forEach(listener => listener(change));
+}
+
 /** DOM event dispatched after a tool joins or leaves the registry, so the panel re-reads `tools`. */
 export const TOOL_REGISTRY_CHANGED = "mcp:tool-registry-changed";
 
 function notifyToolRegistryChanged(): void {
+  notifyRegistryChanged("tools");
   if (typeof document === "undefined") return;
   document.dispatchEvent(new CustomEvent(TOOL_REGISTRY_CHANGED));
 }
@@ -251,8 +264,10 @@ export function isToolAvailable(name: string): boolean {
  * effective enabled state changes. UI metadata reflects that same state.
  */
 export function refreshToolAvailability(): void {
+  let changed = false;
   Object.keys(toolDefinitions).forEach(name => {
     const enabled = isToolAvailable(name);
+    if (tools[name] && tools[name].enabled !== enabled) changed = true;
     if (tools[name]) tools[name].enabled = enabled;
     serverTools.forEach(registrations => {
       const registration = registrations.get(name);
@@ -263,6 +278,7 @@ export function refreshToolAvailability(): void {
       }
       registration.disable();
     });
+    if (changed) notifyRegistryChanged("tools");
   });
 }
 
@@ -389,6 +405,7 @@ function trackResourceServer(server: McpServer): void {
 /** Notify every live session after the discoverable resource metadata changes. */
 export function notifyResourceListChanged(): void {
   resourceServers.forEach(server => server.sendResourceListChanged());
+  notifyRegistryChanged("resources");
 }
 
 /**
@@ -490,6 +507,7 @@ export function createResource(
     uriTemplate: config.uriTemplate,
   };
 
+  notifyRegistryChanged("resources");
   return resources[name];
 }
 
