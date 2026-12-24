@@ -260,8 +260,6 @@ See the [OpenCode MCP configuration reference](https://opencode.ai/docs/mcp-serv
 
 [See sample project](https://github.com/jasonjgardner/blockbench-mcp-project) for prompt examples and skills.
 
-```
-
 ## Extending from another plugin
 
 Other Blockbench plugins can register their own MCP tools through a global `MCP_QUEUE`, without bundling or importing this plugin. See [docs/plugin.md](docs/plugin.md) for the API and an example.
