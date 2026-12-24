@@ -36,12 +36,32 @@ test("downloads valid paths and rejects traversal and encoded paths", (t) => {
   const out = path.join(root, "out");
   assert.equal(run(["fetch", "blocks/stone", "--out", out]).status, 0);
   assert.ok(fs.existsSync(path.join(out, "blocks", "stone.png")));
+  const manifest = JSON.parse(fs.readFileSync(path.join(out, "vanilla_manifest.json"), "utf8"));
+  assert.equal(manifest.textures[0].texture, "blocks/stone");
   for (const spec of ["../../outside", "/absolute", "blocks/../outside", "blocks/%2e%2e/outside", "blocks\\..\\outside", "C:\\outside"]) {
     const result = run(["fetch", spec, "--out", out]);
     assert.notEqual(result.status, 0, spec);
     assert.match(result.stderr, /Invalid texture path/);
   }
   assert.equal(fs.existsSync(path.join(root, "outside.png")), false);
+});
+
+test("rejects manifest symlinks without overwriting their targets", { skip: process.platform === "win32" }, (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "vanilla-texture-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const out = path.join(root, "out");
+  const target = path.join(root, "outside.json");
+  const manifest = path.join(out, "vanilla_manifest.json");
+  fs.mkdirSync(out);
+  fs.writeFileSync(target, "untouched");
+  fs.symlinkSync(target, manifest);
+  const result = run(["fetch", "blocks/stone", "--out", out]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Texture path is a symlink/);
+  assert.equal(fs.readFileSync(target, "utf8"), "untouched");
+  fs.unlinkSync(target);
+  assert.notEqual(run(["fetch", "blocks/stone", "--out", out]).status, 0);
+  assert.equal(fs.existsSync(target), false);
 });
 
 test("rejects escaping texture set layers and output symlinks", { skip: process.platform === "win32" }, (t) => {

@@ -216,8 +216,7 @@ async function runFetch(indexes) {
     return { ...described, variants: entry.variants, texture_set: textureSet };
   }));
   const manifest = { source: `https://github.com/${REPO}`, ref, license: LICENSE, requests, textures };
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, "vanilla_manifest.json"), JSON.stringify(manifest, null, 2));
+  writeTextureFile("vanilla_manifest.json", JSON.stringify(manifest, null, 2));
   return manifest;
 }
 
