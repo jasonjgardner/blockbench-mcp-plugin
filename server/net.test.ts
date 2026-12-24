@@ -7,7 +7,7 @@ import { hasSkillCache } from "@/tests/helpers/skill-cache";
 import catalog from "@/skills/catalog.json";
 import { z } from "zod";
 import { createTool, notifyResourceListChanged, refreshToolAvailability, removeTool } from "@/lib/factories";
-import { DEFAULT_MAX_SESSIONS, sessionManager, type ISessionConfig } from "@/lib/sessions";
+import { DEFAULT_MAX_SESSIONS, sessionManager, type IConnection, type ISessionConfig } from "@/lib/sessions";
 import createNetServer, { type NetServer, type SessionTransports } from "@/server/net";
 import { useGlobals } from "@/tests/helpers/globals";
 
@@ -30,6 +30,7 @@ afterEach(() => {
 
 /** Optional `createNetServer` settings for one test. */
 interface IStartOptions {
+  keepAlive?: typeof noKeepAlive;
   sessionConfig?: Partial<ISessionConfig>;
   instructions?: () => string | undefined;
 }
@@ -279,6 +280,76 @@ describe("createNetServer request checks", () => {
 });
 
 describe("createNetServer connections", () => {
+  test("reports modern subscriptions alongside legacy sessions without using legacy slots", async () => {
+    const client = new Client({ name: "modern-listener", version: "1" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+    let connections: IConnection[] = [];
+    const unsubscribe = sessionManager.subscribeConnections(current => { connections = current; });
+    try {
+      const [server] = await start("127.0.0.1", { sessionConfig: { maxSessions: 1 } });
+      const port = portOf(server);
+      const health = async (): Promise<unknown> => {
+        const response = await request(port, ["GET /bb-mcp/health HTTP/1.1", `Host: localhost:${port}`]);
+        return JSON.parse(response.body).sessions;
+      };
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/bb-mcp`)));
+      expect(await health()).toMatchObject({ active: 0, lastModernActivity: expect.any(String) });
+
+      const subscription = await client.listen({ toolsListChanged: true });
+      expect(connections).toHaveLength(1);
+      expect(connections[0]).toMatchObject({ clientName: "modern-listener", clientVersion: "1" });
+      await new SkillsClient(client).list();
+      expect(await health()).toMatchObject({ active: 1, modernSubscriptions: 1, legacy: 0 });
+      expect(sessions.size).toBe(0);
+      expect(sessionManager.getCount()).toBe(0);
+
+      const legacyId = await initialize(port);
+      expect(connections).toHaveLength(2);
+      expect(await health()).toMatchObject({ active: 2, modernSubscriptions: 1, legacy: 1 });
+      await subscription.close();
+      await until(() => connections.length === 1);
+      expect(connections[0].id).toBe(legacyId);
+      expect(await health()).toMatchObject({ active: 1, modernSubscriptions: 0, legacy: 1 });
+    } finally {
+      unsubscribe();
+      await client.close();
+      sessionManager.configure({ maxSessions: DEFAULT_MAX_SESSIONS });
+    }
+  });
+
+  test.each([0, 10])("modern streams honor the %i ms heartbeat setting and close on shutdown", async (interval) => {
+    const [server] = await start("127.0.0.1", { keepAlive: { ...noKeepAlive, sseHeartbeatIntervalMs: interval } });
+    const port = portOf(server);
+    const connection = rawConnection(port);
+    const body = JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "subscriptions/listen",
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {},
+          "io.modelcontextprotocol/clientInfo": { name: "raw-listener", version: "1" },
+        },
+      },
+    });
+    const timers = spyOn(globalThis, "setInterval");
+    try {
+      connection.socket.write(rawRequest([...mcpPost(port), "Mcp-Method: subscriptions/listen", "MCP-Protocol-Version: 2026-07-28"], body));
+      await until(() => connection.received().includes("data:") || connection.received().includes("application/json"));
+      expect(sessionManager.getConnectionStats().modernSubscriptions).toBe(1);
+      if (interval === 0) {
+        // Catch falling back to the SDK's 15-second default without waiting for it.
+        expect(timers).not.toHaveBeenCalled();
+      } else {
+        await until(() => connection.received().includes(": keepalive\n\n"));
+      }
+    } finally {
+      timers.mockRestore();
+    }
+    server.close();
+    await connection.closed;
+    await until(() => sessionManager.getConnectionStats().modernSubscriptions === 0);
+  });
+
   test("notifies modern subscribers when tools and resources change", async () => {
     let available = true;
     let toolChanges = 0;
@@ -334,12 +405,13 @@ describe("createNetServer connections", () => {
       await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`)));
       const skills = new SkillsClient(client);
       expect((await skills.list()).skills).toHaveLength(catalog.entries.length);
-      const entry = await skills.get("skill://blockbench-use/SKILL.md");
+      const entry = await skills.get("skill://blockbench/blockbench-use/SKILL.md");
       if (hasSkillCache) expect((await skills.read(entry.skill)).verified).toBe(true);
       const result = await client.callTool({ name: "modern_echo", arguments: { label: "hello" }, _meta: { progressToken: "modern-progress" } });
       expect(result.content).toEqual([{ type: "text", text: "hello:modern-net-test" }]);
       expect((await client.callTool({ name: "modern_echo", arguments: { label: "" } })).isError).toBe(true);
       expect(sessions.size).toBe(0);
+      expect(sessionManager.getConnectionStats().active).toBe(0);
     } finally {
       await client.close();
       removeTool("modern_echo");

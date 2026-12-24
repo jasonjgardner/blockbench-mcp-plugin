@@ -21,7 +21,7 @@ test("catalog generation uses committed bytes and refuses symlinks", async () =>
     await writeFile(join(folder, "scratch.txt"), "untracked data");
     const { entries } = await readSkills(root, first);
     expect(entries[0].resources).toEqual([{
-      uri: "skill://blockbench-example/SKILL.md", size: body.length,
+      uri: "skill://blockbench/blockbench-example/SKILL.md", size: body.length,
       digest: "sha256:" + new Bun.CryptoHasher("sha256").update(body).digest("hex"),
     }]);
     // Create a tracked link without requiring symlink privileges on Windows.

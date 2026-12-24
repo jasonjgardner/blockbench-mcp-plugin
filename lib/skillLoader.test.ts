@@ -9,7 +9,7 @@ const markdown = new TextEncoder().encode("# Blockbench\n");
 
 function entry(bytes: Uint8Array, path = "blockbench-use/SKILL.md"): SkillResourceEntry {
   return {
-    uri: `skill://${path}`,
+    uri: `skill://blockbench/${path}`,
     size: bytes.byteLength,
     digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}`,
   };
@@ -159,6 +159,9 @@ describe("skill file loader", () => {
     });
     for (const path of ["a/../b", "a/%2e%2e/b", "a/%2fetc", "a/b%5cc"]) {
       await expect(read(entry(markdown, path))).rejects.toThrow("Invalid skill file path");
+    }
+    for (const uri of ["skill://other/blockbench-use/SKILL.md", "skill://blockbench/SKILL.md"]) {
+      await expect(read({ ...entry(markdown), uri })).rejects.toThrow("Invalid skill file path");
     }
     expect(accessed).toEqual([]);
     expect(remote.requests).toEqual([]);

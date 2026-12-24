@@ -50,8 +50,13 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
       const listing = await skills.list();
       expect(listing.skills).toEqual(catalog.entries);
       expect(listing.invalid).toEqual([]);
+      const use = listing.skills.find(entry => entry.frontmatter.name === "blockbench-use")!;
+      const sibling = new URL("../blockbench-modeling/SKILL.md", use.uri);
+      const modeling = (await skills.get(sibling.href)).skill;
+      expect(modeling.frontmatter.name).toBe("blockbench-modeling");
+      if (hasSkillCache) expect((await skills.read(modeling)).verified).toBe(true);
       expect(listing).toMatchObject({ ttlMs: 300_000, cacheScope: "public" });
-      expect(listing.skills.some(entry => entry.uri === "skill://blockbench-plugins/SKILL.md")).toBe(true);
+      expect(listing.skills.some(entry => entry.uri === "skill://blockbench/blockbench-plugins/SKILL.md")).toBe(true);
       for (const entry of listing.skills) {
         expect((await skills.get(entry.uri)).skill).toEqual(entry);
         if (entry.resources === "dynamic") throw new Error("Bundled skills must have complete manifests.");
@@ -78,6 +83,7 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
         fetch: (url, init) => handler.fetch(new Request(url, init)),
       }));
       const skills = new SkillsClient(client);
+      const published = new Set(catalog.entries.flatMap(skill => skill.resources.map(file => file.uri)));
       for (const entry of (await skills.list()).skills) {
         const resource = await skills.read(entry);
         expect(resource.verified).toBe(true);
@@ -87,6 +93,14 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
           const read = await skills.read(entry, file.uri);
           expect(read.bytes.byteLength).toBe(file.size);
           expect(`sha256:${createHash("sha256").update(read.bytes).digest("hex")}`).toBe(file.digest);
+          if (file.uri.endsWith(".md")) {
+            const markdown = new TextDecoder().decode(read.bytes);
+            for (const [, link] of markdown.matchAll(/\]\((\.\.?\/[^\s)]+)\)/g)) {
+              const target = new URL(link, file.uri);
+              target.hash = "";
+              expect(published, `${file.uri} links to ${link}`).toContain(target.href);
+            }
+          }
         }
       }
     } finally {
@@ -103,22 +117,22 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
         fetch: (url, init) => handler.fetch(new Request(url, init)),
       }));
       const skills = new SkillsClient(client);
-      const root = await skills.readDirectory("skill://blockbench-albedo-to-pbr");
+      const root = await skills.readDirectory("skill://blockbench/blockbench-albedo-to-pbr");
       expect(root.resources).toEqual(expect.arrayContaining([
-        expect.objectContaining({ uri: "skill://blockbench-albedo-to-pbr/SKILL.md", mimeType: "text/markdown" }),
-        expect.objectContaining({ uri: "skill://blockbench-albedo-to-pbr/scripts", mimeType: "inode/directory" }),
+        expect.objectContaining({ uri: "skill://blockbench/blockbench-albedo-to-pbr/SKILL.md", mimeType: "text/markdown" }),
+        expect.objectContaining({ uri: "skill://blockbench/blockbench-albedo-to-pbr/scripts", mimeType: "inode/directory" }),
       ]));
       expect(root.resources.some(resource => resource.uri.includes("/scripts/"))).toBe(false);
-      const shaders = await skills.readDirectory("skill://blockbench-albedo-to-pbr/scripts/shaders");
+      const shaders = await skills.readDirectory("skill://blockbench/blockbench-albedo-to-pbr/scripts/shaders");
       expect(shaders.resources.length).toBeGreaterThan(0);
       expect(shaders.resources.every(resource => resource.mimeType !== "inode/directory")).toBe(true);
-      await expect(skills.get("skill://missing/SKILL.md")).rejects.toMatchObject({ code: -32602 });
-      await expect(skills.get("skill://blockbench-use/references/formats-and-delivery.md")).rejects.toMatchObject({ code: -32602 });
-      await expect(skills.readDirectory("skill://blockbench-use/SKILL.md")).rejects.toMatchObject({ code: -32602 });
-      await expect(skills.readDirectory("skill://missing")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.get("skill://blockbench/missing/SKILL.md")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.get("skill://blockbench/blockbench-use/references/formats-and-delivery.md")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.readDirectory("skill://blockbench/blockbench-use/SKILL.md")).rejects.toMatchObject({ code: -32602 });
+      await expect(skills.readDirectory("skill://blockbench/missing")).rejects.toMatchObject({ code: -32602 });
       await expect(skills.list({ cursor: "invalid" })).rejects.toMatchObject({ code: -32602 });
-      await expect(client.readResource({ uri: "skill://blockbench-use/no-such-file.md" })).rejects.toMatchObject({ code: -32602 });
-      await expect(client.readResource({ uri: "skill://blockbench-use/%2e%2e/package.json" })).rejects.toMatchObject({ code: -32602 });
+      await expect(client.readResource({ uri: "skill://blockbench/blockbench-use/no-such-file.md" })).rejects.toMatchObject({ code: -32602 });
+      await expect(client.readResource({ uri: "skill://blockbench/blockbench-use/%2e%2e/package.json" })).rejects.toMatchObject({ code: -32602 });
     } finally {
       await client.close();
       await handler.close();
@@ -134,9 +148,9 @@ describe.each(Object.entries(factories))("%s Skills extension", (_name, factory)
       await client.connect(clientTransport);
       expect(client.getProtocolEra()).toBe("legacy");
       const listing = await client.listResources();
-      expect(listing.resources).toContainEqual(expect.objectContaining({ uri: "skill://blockbench-use/SKILL.md" }));
+      expect(listing.resources).toContainEqual(expect.objectContaining({ uri: "skill://blockbench/blockbench-use/SKILL.md" }));
       if (hasSkillCache) {
-        const read = await client.readResource({ uri: "skill://blockbench-use/SKILL.md" });
+        const read = await client.readResource({ uri: "skill://blockbench/blockbench-use/SKILL.md" });
         expect(read.contents[0]).toMatchObject({ mimeType: "text/markdown", text: expect.stringContaining("name: blockbench-use") });
       }
     } finally {

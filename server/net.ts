@@ -1,4 +1,4 @@
-import { createMcpHandler, isLegacyRequest, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import { CLIENT_INFO_META_KEY, createMcpHandler, isLegacyRequest, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
 import type { RequestId, McpServer } from "@modelcontextprotocol/server";
 import type { Server as NetServer, Socket } from 'node:net'
 import {
@@ -242,7 +242,11 @@ export default function createNetServer (
     registerResourcesOnServer(server)
     registerPromptsOnServer(server)
     return server
-  }, { legacy: 'reject', maxRequestBodySize: MAX_BODY_BYTES })
+  }, {
+    legacy: 'reject',
+    keepAliveMs: keepAliveConfig.sseHeartbeatIntervalMs,
+    maxRequestBodySize: MAX_BODY_BYTES
+  })
   const removeRegistryListener = onRegistryChanged(change => {
     if (change === 'tools') modern.notify.toolsChanged()
     else modern.notify.resourcesChanged()
@@ -522,7 +526,7 @@ export default function createNetServer (
             status: 'ok',
             timestamp: new Date().toISOString(),
             sessions: {
-              active: sessionManager.getCount(),
+              ...sessionManager.getConnectionStats(),
               config: sessionManager.getConfig()
             }
           }
@@ -573,6 +577,7 @@ export default function createNetServer (
             socket.once('close', cancel)
             try {
               const response = await modern.fetch(new Request(webRequest, { signal: controller.signal }))
+              if (response.ok) sessionManager.recordModernActivity()
               const responseHeaders: Record<string, string> = {}
               response.headers.forEach((value, key) => { responseHeaders[key] = value })
               if (!response.headers.get('content-type')?.includes('text/event-stream')) {
@@ -582,6 +587,16 @@ export default function createNetServer (
               sendSSEHeaders(socket, response.status, responseHeaders)
               const reader = response.body?.getReader()
               if (reader) {
+                // A tools/call with progress can also use SSE. Only a validated
+                // subscriptions/listen stream represents a persistent client.
+                let endSubscription: (() => void) | undefined
+                if (response.ok && headers['mcp-method'] === 'subscriptions/listen') {
+                  const info: { name?: unknown, version?: unknown } | undefined = JSON.parse(body).params?._meta?.[CLIENT_INFO_META_KEY]
+                  endSubscription = sessionManager.openModernSubscription(
+                    typeof info?.name === 'string' ? info.name : undefined,
+                    typeof info?.version === 'string' ? info.version : undefined
+                  )
+                }
                 const cancelReader = (): void => { void reader.cancel().catch(error => console.error('[MCP] Failed to cancel modern stream:', error)) }
                 socket.once('close', cancelReader)
                 try {
@@ -591,6 +606,7 @@ export default function createNetServer (
                     socket.write(value)
                   }
                 } finally {
+                  endSubscription?.()
                   socket.off('close', cancelReader)
                   cancelReader()
                 }

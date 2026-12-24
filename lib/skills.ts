@@ -1,6 +1,7 @@
 import { ProtocolError, ProtocolErrorCode, type McpServer, type Resource } from "@modelcontextprotocol/server";
 import { SkillsExtension, type Skill, type SkillResourceEntry, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
 import { loadSkillFile } from "@/lib/skillLoader";
+import { skillBaseUri } from "@/lib/skillSource";
 import catalog from "@/skills/catalog.json";
 
 const entries: Skill[] = catalog.entries;
@@ -23,10 +24,10 @@ for (const entry of entries) {
 }
 
 for (const uri of files.keys()) {
-  const parts = uri.slice("skill://".length).split("/");
+  const parts = uri.slice(skillBaseUri.length).split("/");
   for (let index = 1; index < parts.length; index++) {
-    const parent = `skill://${parts.slice(0, index).join("/")}`;
-    const child = `skill://${parts.slice(0, index + 1).join("/")}`;
+    const parent = skillBaseUri + parts.slice(0, index).join("/");
+    const child = skillBaseUri + parts.slice(0, index + 1).join("/");
     let children = directories.get(parent);
     if (!children) {
       children = new Map();

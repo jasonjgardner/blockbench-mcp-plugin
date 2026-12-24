@@ -1,4 +1,6 @@
 export const skillRepository = "jasonjgardner/blockbench-mcp-project";
+// Keep skill directories on the same authority so ../sibling/SKILL.md resolves correctly.
+export const skillBaseUri = "skill://blockbench/";
 
 /** Validate the pin before constructing a Git, CDN or local cache path. */
 export function skillCacheRoot(source: { repository: string; revision: string }): string {

@@ -1,239 +1,239 @@
 {
   "source": {
     "repository": "jasonjgardner/blockbench-mcp-project",
-    "revision": "f0afce4a76f2ec8b59b174310fc33eb2edcd9256"
+    "revision": "3a333d9303ee961e7b0745247ca77ee8e9e60889"
   },
   "entries": [
     {
-      "uri": "skill://blockbench-albedo-to-pbr/SKILL.md",
+      "uri": "skill://blockbench/blockbench-albedo-to-pbr/SKILL.md",
       "frontmatter": {
         "name": "blockbench-albedo-to-pbr",
         "description": "Derive height, tangent-space normal and packed MER (metalness, emissive, roughness) maps from an albedo/base-color texture for Blockbench PBR materials using Node.js with vgpu and Dawn WebGPU, optionally with Depth Anything V2 height; then add surface noise, curvature-masked edge wear and cavity dirt, and ambient occlusion from the height map or baked from the .bbmodel geometry. Use after a color texture exists (painted, imported, or from blockbench-gpt-image-textures) when a material needs normal, heightmap or MER channels or a Bedrock RTX texture_set, or should gain grain, weathering, chipped paint, worn edges, contact shadows or an AO map. Triggers on albedo to normal, normal map from texture, bump map, height map from albedo, MER map, roughness, metalness or emissive map, Depth Anything, vgpu, DirectX vs OpenGL normal, texture_set normal or heightmap, surface noise, grunge, curvature map or mask, cavity mask, edge wear, weathering, ambient occlusion, AO map, bake AO, ORM, LabPBR."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-albedo-to-pbr/SKILL.md",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/SKILL.md",
           "digest": "sha256:d94e66212bb279b5875a0335a212455948587aaaa122c8a847835faf4ba291cf",
           "size": 19518
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/references/ambient-occlusion.md",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/references/ambient-occlusion.md",
           "digest": "sha256:2c59806fe2ebeeb5a907667978c8fbaea7ff01417d50cf554f36d2ac0cd44c4c",
           "size": 13674
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/references/height-processing.md",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/references/height-processing.md",
           "digest": "sha256:2f4ffb4594a55990481314224c428501f88d76e7dd5b4adf55c58b99404994ac",
           "size": 8708
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/references/mer-inference.md",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/references/mer-inference.md",
           "digest": "sha256:317d9193b9e4e89607128c0c2f3213c0501b62cc86ebdbc51971bcff348c6c4b",
           "size": 6631
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/references/node-vgpu.md",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/references/node-vgpu.md",
           "digest": "sha256:5be8784586ff498c4444d6e8f6303479a82b8faa14dcee1a50ac6d24e6f35014",
           "size": 6419
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/references/surface-detail-and-wear.md",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/references/surface-detail-and-wear.md",
           "digest": "sha256:dfff24cc514dbed08ba4877482c6948284d8fc410a7901bfa5ad356d480de553",
           "size": 21183
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/albedo_to_normal.mjs",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/albedo_to_normal.mjs",
           "digest": "sha256:6e2898d91446947f69032d5a8dd2ec061aa834b4667fb5c006a1d2627bdcdd84",
           "size": 32314
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/ambient_occlusion.mjs",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/ambient_occlusion.mjs",
           "digest": "sha256:7b66e4a88ded8169a517317ab033404d42061a3907d642f8d286ba84d33add41",
           "size": 27909
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/ambient_occlusion.test.mjs",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/ambient_occlusion.test.mjs",
           "digest": "sha256:50a9dd68e5000ce80ce8b6d0cda450fac0c32107897ea1efc84cca98165f8223",
           "size": 14512
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/shaders/height-map.wgsl",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/shaders/height-map.wgsl",
           "digest": "sha256:a5401cd7cf3357dee9e0ce0619bcd1c1ab5f92d7824309d678c77c190ef2ed7c",
           "size": 1356
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/shaders/mer-map.wgsl",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/shaders/mer-map.wgsl",
           "digest": "sha256:f2da96ba39313153d24e8e265face33fd43861d6526ad7f376f5defc427eb358",
           "size": 9446
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/shaders/normal-map.wgsl",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/shaders/normal-map.wgsl",
           "digest": "sha256:76604619ce33672223918922e221e8fc2b9fb0404870a85ccd7e041810fe3c6b",
           "size": 3207
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/surface_detail.mjs",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/surface_detail.mjs",
           "digest": "sha256:66a0c8efc2c22c85c3f175441c81820c904fd85576cfd9f5de4239f8bdb7579a",
           "size": 26736
         },
         {
-          "uri": "skill://blockbench-albedo-to-pbr/scripts/surface_detail.test.mjs",
+          "uri": "skill://blockbench/blockbench-albedo-to-pbr/scripts/surface_detail.test.mjs",
           "digest": "sha256:eeca2161801563bb0d655cfbce119f443fa4d53d0e5602472835d0f432c80b34",
           "size": 17249
         }
       ]
     },
     {
-      "uri": "skill://blockbench-animation/SKILL.md",
+      "uri": "skill://blockbench/blockbench-animation/SKILL.md",
       "frontmatter": {
         "name": "blockbench-animation",
         "description": "Create and manage animations in Blockbench using MCP tools. Use when animating 3D models, creating keyframes, managing bone rigs, editing animation curves, or working with animation timelines. Covers walk cycles, idle animations, combat animations, and complex multi-bone animations."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-animation/SKILL.md",
+          "uri": "skill://blockbench/blockbench-animation/SKILL.md",
           "digest": "sha256:9e7bc54c3b79dc48cbe7ca389da28cd29d5c315d38d3cd5a0108ef5ee45860a8",
           "size": 11492
         }
       ]
     },
     {
-      "uri": "skill://blockbench-flipbook-textures/SKILL.md",
+      "uri": "skill://blockbench/blockbench-flipbook-textures/SKILL.md",
       "frontmatter": {
         "name": "blockbench-flipbook-textures",
         "description": "Create animated flipbook textures for Blockbench and Minecraft using blockbench-gpt-image-textures and GPT Image 2.5. Plan frame dimensions and motion, generate a sprite sheet, repack grids or horizontal sheets into a vertical PNG, and configure animation playback and target metadata. Use for animated block textures, looping texture effects, or sprite-sheet-to-flipbook conversion."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-flipbook-textures/SKILL.md",
+          "uri": "skill://blockbench/blockbench-flipbook-textures/SKILL.md",
           "digest": "sha256:4163a1d897c5457e9ca8488175f212246357abb9c11c9f2c886d390250eaac6f",
           "size": 10658
         },
         {
-          "uri": "skill://blockbench-flipbook-textures/agents/openai.yaml",
+          "uri": "skill://blockbench/blockbench-flipbook-textures/agents/openai.yaml",
           "digest": "sha256:71659030a5d1c1833aa1c28bf7ccd90f721e8367a7ae9472574b504411a4de01",
           "size": 290
         },
         {
-          "uri": "skill://blockbench-flipbook-textures/references/blockbench-and-minecraft.md",
+          "uri": "skill://blockbench/blockbench-flipbook-textures/references/blockbench-and-minecraft.md",
           "digest": "sha256:e52d89e1e3774b7804c02a414a7b98475a596ab6880000143b590524ddd787c0",
           "size": 7390
         },
         {
-          "uri": "skill://blockbench-flipbook-textures/references/sheet-prompting.md",
+          "uri": "skill://blockbench/blockbench-flipbook-textures/references/sheet-prompting.md",
           "digest": "sha256:80e40536d6406700a8f40bc67a2b21beef38427712877a0dea722bab4ef0d00f",
           "size": 4862
         },
         {
-          "uri": "skill://blockbench-flipbook-textures/scripts/sheet_to_flipbook.mjs",
+          "uri": "skill://blockbench/blockbench-flipbook-textures/scripts/sheet_to_flipbook.mjs",
           "digest": "sha256:1cd00ad8af8aa83f5cffdcedf2c7616d3ddb112820bcfcac273986668bc485f8",
           "size": 11906
         },
         {
-          "uri": "skill://blockbench-flipbook-textures/scripts/sheet_to_flipbook.test.mjs",
+          "uri": "skill://blockbench/blockbench-flipbook-textures/scripts/sheet_to_flipbook.test.mjs",
           "digest": "sha256:140e77633796c26fd4048efff8339a03e4a4c2cfbc592b0a310f9ba39a8a7426",
           "size": 10011
         }
       ]
     },
     {
-      "uri": "skill://blockbench-gpt-image-textures/SKILL.md",
+      "uri": "skill://blockbench/blockbench-gpt-image-textures/SKILL.md",
       "frontmatter": {
         "name": "blockbench-gpt-image-textures",
         "description": "Generate Blockbench texture atlases, skins and tiles with OpenAI GPT Image 2.5 (Flare or Sunburst) on fal.ai, writing the model's expected UV layout into the prompt so painted regions land on the right faces. Use when asked to AI-generate, concept, or repaint a texture for a Blockbench model, or to call openai/gpt-image-2.5/flare/text-to-image or openai/gpt-image-2.5/sunburst/text-to-image. Triggers on gpt image 2.5, gpt-image-2.5, flare, sunburst, fal.ai texture, generate texture with AI, UV-aware prompt, texture atlas prompt, AI skin, AI texture sheet."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-gpt-image-textures/SKILL.md",
+          "uri": "skill://blockbench/blockbench-gpt-image-textures/SKILL.md",
           "digest": "sha256:7efd5ed0635b600ba577d789d4f38e42f330f1d03d39656b4b3750225dd14b49",
           "size": 11435
         },
         {
-          "uri": "skill://blockbench-gpt-image-textures/references/fal-api.md",
+          "uri": "skill://blockbench/blockbench-gpt-image-textures/references/fal-api.md",
           "digest": "sha256:56ec8d696ed481aaff0d4f64d41fe385394d3182c67bc66da6e4742a0af5941e",
           "size": 7240
         },
         {
-          "uri": "skill://blockbench-gpt-image-textures/references/uv-layout-prompting.md",
+          "uri": "skill://blockbench/blockbench-gpt-image-textures/references/uv-layout-prompting.md",
           "digest": "sha256:0493a4cc0f6117d985f57d25b059c8c64313a2c802a8cc55cd7c17a1cd11b6a6",
           "size": 12538
         },
         {
-          "uri": "skill://blockbench-gpt-image-textures/scripts/fal_gpt_image.mjs",
+          "uri": "skill://blockbench/blockbench-gpt-image-textures/scripts/fal_gpt_image.mjs",
           "digest": "sha256:c9406fc22b6d3879f1cdfdb01f2ff8488cb43d5956ae32c7199c9ef19ae5fa8c",
           "size": 4219
         },
         {
-          "uri": "skill://blockbench-gpt-image-textures/scripts/resize_to_atlas.mjs",
+          "uri": "skill://blockbench/blockbench-gpt-image-textures/scripts/resize_to_atlas.mjs",
           "digest": "sha256:de533de4619e127226fb615ebc17a994b828d7d9370f9016a5d6e1cf573ddada",
           "size": 5128
         },
         {
-          "uri": "skill://blockbench-gpt-image-textures/scripts/uv_layout_prompt.mjs",
+          "uri": "skill://blockbench/blockbench-gpt-image-textures/scripts/uv_layout_prompt.mjs",
           "digest": "sha256:e2cc01029dc2a9d5e8b9df6dc12f4e250e0c61d57c88aaa4e294bc8d753a2b8c",
           "size": 7632
         }
       ]
     },
     {
-      "uri": "skill://blockbench-hytale/SKILL.md",
+      "uri": "skill://blockbench/blockbench-hytale/SKILL.md",
       "frontmatter": {
         "name": "blockbench-hytale",
         "description": "Create Hytale models and animations through Blockbench MCP. Use for character/attachment or prop formats, UV density, stretch, quads, shading, attachment pieces, and visibility keyframes. Requires the Hytale Models plugin."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-hytale/SKILL.md",
+          "uri": "skill://blockbench/blockbench-hytale/SKILL.md",
           "digest": "sha256:7352b25a839d00da98d0411f690a8b28ea950668eebca04b31b6c6f88145940e",
           "size": 9491
         }
       ]
     },
     {
-      "uri": "skill://blockbench-mcp-overview/SKILL.md",
+      "uri": "skill://blockbench/blockbench-mcp-overview/SKILL.md",
       "frontmatter": {
         "name": "blockbench-mcp-overview",
         "description": "Discover and use Blockbench MCP tools, resources, and prompts. Use for capability questions, new-project planning, mode navigation, export, display transforms, Bedrock face materials, or native armature workflows."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-mcp-overview/SKILL.md",
+          "uri": "skill://blockbench/blockbench-mcp-overview/SKILL.md",
           "digest": "sha256:587cddf909efe36523fb39273030af3f652290c2605d552f37124df9e61cd674",
           "size": 9109
         }
       ]
     },
     {
-      "uri": "skill://blockbench-modeling/SKILL.md",
+      "uri": "skill://blockbench/blockbench-modeling/SKILL.md",
       "frontmatter": {
         "name": "blockbench-modeling",
         "description": "Create and edit 3D models in Blockbench using MCP tools. Use when building geometry with cubes, creating meshes, placing spheres/cylinders, editing vertices, extruding faces, or organizing models with groups. Covers both cube-based Minecraft modeling and freeform mesh editing."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-modeling/SKILL.md",
+          "uri": "skill://blockbench/blockbench-modeling/SKILL.md",
           "digest": "sha256:07e9170e2b83bea3bdfc0ea317173c39bdcb0c8108f033c9118c4a74d9507d50",
           "size": 19586
         },
         {
-          "uri": "skill://blockbench-modeling/references/bedrock-primitives.md",
+          "uri": "skill://blockbench/blockbench-modeling/references/bedrock-primitives.md",
           "digest": "sha256:3aa8f429fc2e777bf5ce8bc46cf29032dc62a892832258d6b6c063c4e856ab47",
           "size": 9844
         },
         {
-          "uri": "skill://blockbench-modeling/scripts/find_coplanar_faces.mjs",
+          "uri": "skill://blockbench/blockbench-modeling/scripts/find_coplanar_faces.mjs",
           "digest": "sha256:47dab44b3866a9873bb927b7df95c4fbc07be9bbeb0f61157f906045e3440ce8",
           "size": 36991
         },
         {
-          "uri": "skill://blockbench-modeling/scripts/find_coplanar_faces.test.mjs",
+          "uri": "skill://blockbench/blockbench-modeling/scripts/find_coplanar_faces.test.mjs",
           "digest": "sha256:53473579a5a88d9780378130b6484c4cb1d2692e2627a95fcb582b0ed742e440",
           "size": 13015
         }
       ]
     },
     {
-      "uri": "skill://blockbench-new-model/SKILL.md",
+      "uri": "skill://blockbench/blockbench-new-model/SKILL.md",
       "frontmatter": {
         "name": "blockbench-new-model",
         "description": "Start a new Blockbench model or scene from a short intake form and deliver a render-ready Blender scene. Asks for quality, texture style (PBR 2K/HD/standard, vanilla Minecraft, classic Blockbench), animation (keyframed or Havok physics), scene type (scene, vignette, isometric room), subject, output folder and render preset; builds .bbmodel files with the headless Blockbench MCP server and parallel agents; imports them into Blender; and writes a render.cmd that renders stills on every GPU and assembles them into a video with FFmpeg. Use when the user runs /blockbench-new-model or asks for a new Blockbench model delivered as a rendered Blender scene or video.",
@@ -241,257 +241,257 @@
       },
       "resources": [
         {
-          "uri": "skill://blockbench-new-model/SKILL.md",
+          "uri": "skill://blockbench/blockbench-new-model/SKILL.md",
           "digest": "sha256:c0c57077183518cfa774b8b7d8426ae40b4c76c4ee4dce2c5279b702cce669be",
           "size": 6760
         },
         {
-          "uri": "skill://blockbench-new-model/assets/render.cmd",
+          "uri": "skill://blockbench/blockbench-new-model/assets/render.cmd",
           "digest": "sha256:85c738c1c7c4e2d530e20f30817d0a696afbc38cf5439f75c339d662933c1403",
           "size": 3470
         },
         {
-          "uri": "skill://blockbench-new-model/assets/render_worker.py",
+          "uri": "skill://blockbench/blockbench-new-model/assets/render_worker.py",
           "digest": "sha256:3ed4d11007e33978792fd838a69e6495d3a06208d567d2f99f8ff3c19df98c27",
           "size": 4401
         },
         {
-          "uri": "skill://blockbench-new-model/references/blender-handoff.md",
+          "uri": "skill://blockbench/blockbench-new-model/references/blender-handoff.md",
           "digest": "sha256:f263623bd3364370603bb52eb5241b05297c315cff582a49de568c121d1eba7a",
           "size": 6729
         },
         {
-          "uri": "skill://blockbench-new-model/references/headless-build.md",
+          "uri": "skill://blockbench/blockbench-new-model/references/headless-build.md",
           "digest": "sha256:aaa1affd3b51382412e6257d81084e582ecdb5ca09b5a9c0155b9a10aece33d3",
           "size": 6716
         },
         {
-          "uri": "skill://blockbench-new-model/references/option-specs.md",
+          "uri": "skill://blockbench/blockbench-new-model/references/option-specs.md",
           "digest": "sha256:ebb8d29b3aca30ff4995d155209ffa222a866a06517b3214a3543f2b047ced45",
           "size": 6031
         }
       ]
     },
     {
-      "uri": "skill://blockbench-particles/SKILL.md",
+      "uri": "skill://blockbench/blockbench-particles/SKILL.md",
       "frontmatter": {
         "name": "blockbench-particles",
         "description": "Add particle effects (smoke, fire, sparks, magic, glow, dust, snow, drips, bubbles, bursts) to Blockbench models with MCP tools. Covers Bedrock/Snowstorm particle JSON, presets and design knobs, locators, particle keyframes on animations, Blockbench's Animate-mode preview, and delivery to Bedrock resource packs (client entity particle_effects) and GeckoLib, plus fallbacks for glTF, Java block and Hytale targets that cannot carry particles. Use when a model needs an emitter, VFX, particle effect, locator, Snowstorm file, particle_effects keyframe, or effect polish in a deliverable."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-particles/SKILL.md",
+          "uri": "skill://blockbench/blockbench-particles/SKILL.md",
           "digest": "sha256:140f8e8e93a3a4eaf0f6d9169c165c50ccad043fe84d62773ad7b2b076103491",
           "size": 9538
         },
         {
-          "uri": "skill://blockbench-particles/references/bedrock-particle-format.md",
+          "uri": "skill://blockbench/blockbench-particles/references/bedrock-particle-format.md",
           "digest": "sha256:92b20fc458b6db2b95885c7abf2641b1447700c519addeb817122f19eacbd272",
           "size": 7468
         },
         {
-          "uri": "skill://blockbench-particles/references/delivery.md",
+          "uri": "skill://blockbench/blockbench-particles/references/delivery.md",
           "digest": "sha256:11493f9517b0bc79230709836a20e095c0eeb2cfe4f96b89d779f51b31572394",
           "size": 6699
         },
         {
-          "uri": "skill://blockbench-particles/references/effect-design.md",
+          "uri": "skill://blockbench/blockbench-particles/references/effect-design.md",
           "digest": "sha256:3e4a123f377307b239f9d02e12c05a1bf9bad7370980e7a79f8c53cb214c1b28",
           "size": 9349
         }
       ]
     },
     {
-      "uri": "skill://blockbench-pbr-materials/SKILL.md",
+      "uri": "skill://blockbench/blockbench-pbr-materials/SKILL.md",
       "frontmatter": {
         "name": "blockbench-pbr-materials",
         "description": "Create and manage PBR materials in Blockbench using MCP tools. Use for Bedrock texture_set.json import/export, normal or height maps, packed MER textures, material channel replacement, uniform material properties, and deciding how roughness variation (surface noise), curvature-masked edge wear and ambient occlusion belong in a material's channels."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-pbr-materials/SKILL.md",
+          "uri": "skill://blockbench/blockbench-pbr-materials/SKILL.md",
           "digest": "sha256:892d061efad0ad167dd75533260424ed780c2ad8cc343cc54be00d7254bd9652",
           "size": 12573
         }
       ]
     },
     {
-      "uri": "skill://blockbench-plugins/SKILL.md",
+      "uri": "skill://blockbench/blockbench-plugins/SKILL.md",
       "frontmatter": {
         "name": "blockbench-plugins",
         "description": "Blockbench plugin/extension development for the 3D modeling tool. Use when creating, modifying, or debugging JavaScript plugins for Blockbench including actions, dialogs, panels, menus, toolbars, model manipulation, animation APIs, and custom formats/codecs. Triggers on Blockbench plugin, Blockbench extension, Blockbench API, BBPlugin, model editor plugin, or 3D modeling tool extension."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-plugins/SKILL.md",
+          "uri": "skill://blockbench/blockbench-plugins/SKILL.md",
           "digest": "sha256:d1ab48ba424bf076471954f4a4c45503dbb27dae0540ed7ac351c20a687f094a",
           "size": 13747
         },
         {
-          "uri": "skill://blockbench-plugins/assets/format_plugin.js",
+          "uri": "skill://blockbench/blockbench-plugins/assets/format_plugin.js",
           "digest": "sha256:656ee22558ad782ff3ac6fa18bf4d7eaf3bf4b84d5357a4e9c3a70a0f716dd86",
           "size": 14121
         },
         {
-          "uri": "skill://blockbench-plugins/assets/plugin_template.js",
+          "uri": "skill://blockbench/blockbench-plugins/assets/plugin_template.js",
           "digest": "sha256:55672f12620e1da398eddac89c3ae8d17e0654c460d832c8e571f07ac8ed3329",
           "size": 7284
         },
         {
-          "uri": "skill://blockbench-plugins/references/api.md",
+          "uri": "skill://blockbench/blockbench-plugins/references/api.md",
           "digest": "sha256:960a0ad53080c9cacc353a9d664572c0424e2b283fd8d734e33b687198ece746",
           "size": 10825
         },
         {
-          "uri": "skill://blockbench-plugins/references/elements.md",
+          "uri": "skill://blockbench/blockbench-plugins/references/elements.md",
           "digest": "sha256:a216aed5da458d4ae59d23ae800ab3bb4715a7410f9a60501e4f7ea93fcb0953",
           "size": 9354
         },
         {
-          "uri": "skill://blockbench-plugins/references/events.md",
+          "uri": "skill://blockbench/blockbench-plugins/references/events.md",
           "digest": "sha256:128c8cea6f46471fed2568ab7c70f3000e8a766d343f1dee991552e24cb75cf1",
           "size": 4193
         }
       ]
     },
     {
-      "uri": "skill://blockbench-substance/SKILL.md",
+      "uri": "skill://blockbench/blockbench-substance/SKILL.md",
       "frontmatter": {
         "name": "blockbench-substance",
         "description": "Optional, advanced pipeline between Blockbench and Adobe Substance 3D (Designer, Painter and the Substance Automation Toolkit command lines). Use only when the user has Substance installed and asks for it — render .sbsar procedural materials to Blockbench-sized PBR maps with sbsrender, cook .sbs graphs with sbscooker, bake AO/curvature/normal/position/ID maps from a Blockbench export with substance3d_baker, drive Substance 3D Painter over its remote-scripting HTTP API to paint a Blockbench model and export Bedrock MER or glTF maps, and pack results into texture_set.json. Triggers on Substance, Substance 3D, Substance Designer, Substance Painter, SAT, Substance Automation Toolkit, sbsar, .sbs, sbsrender, sbscooker, sbsmutator, sbsupdater, sbsbaker, substance3d_baker, pysbs, bake AO for Blockbench, Painter export to Blockbench. Not needed for ordinary painting, generated textures or derived normal maps."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-substance/SKILL.md",
+          "uri": "skill://blockbench/blockbench-substance/SKILL.md",
           "digest": "sha256:2345a9eb0179ffdf17e7ea1ad549198f48baa25e2853a80def76761903a73620",
           "size": 7892
         },
         {
-          "uri": "skill://blockbench-substance/references/baker.md",
+          "uri": "skill://blockbench/blockbench-substance/references/baker.md",
           "digest": "sha256:b4f3f93ef6649130b2fe2749fe4285f8eab85ff8cf73d7b6c648f489518fadf2",
           "size": 8210
         },
         {
-          "uri": "skill://blockbench-substance/references/painter.md",
+          "uri": "skill://blockbench/blockbench-substance/references/painter.md",
           "digest": "sha256:7fcf7f3c5a807f43e5096a0ceb2d4c11f50875a46ab9f57795f880010de45405",
           "size": 6190
         },
         {
-          "uri": "skill://blockbench-substance/references/sat-cli.md",
+          "uri": "skill://blockbench/blockbench-substance/references/sat-cli.md",
           "digest": "sha256:0b40b34e8d16879febbcc64d3fd784d5381b294f4db36a0e69597fce4a0fcedc",
           "size": 8535
         },
         {
-          "uri": "skill://blockbench-substance/scripts/painter_bedrock_export.py",
+          "uri": "skill://blockbench/blockbench-substance/scripts/painter_bedrock_export.py",
           "digest": "sha256:d6106132b88295b63ff2952e473a160401e0f41decb0cbfc9973b43bc7262d7a",
           "size": 3721
         },
         {
-          "uri": "skill://blockbench-substance/scripts/painter_new_project.py",
+          "uri": "skill://blockbench/blockbench-substance/scripts/painter_new_project.py",
           "digest": "sha256:d9603278ff9eba5f18ba663d6ff2b18c16901b8e0ad9d82c5ef39bc952032e7e",
           "size": 2083
         },
         {
-          "uri": "skill://blockbench-substance/scripts/painter_remote.mjs",
+          "uri": "skill://blockbench/blockbench-substance/scripts/painter_remote.mjs",
           "digest": "sha256:20dddb6747a2f7ab613cf94009f969a147073a049b4cfee273a5beb912f707e0",
           "size": 5198
         },
         {
-          "uri": "skill://blockbench-substance/scripts/prep_maps.mjs",
+          "uri": "skill://blockbench/blockbench-substance/scripts/prep_maps.mjs",
           "digest": "sha256:523ca72392b28581c3b772c567a31662a5ddac519108ee0b060d1ebe5d35d216",
           "size": 8753
         },
         {
-          "uri": "skill://blockbench-substance/scripts/sat_locate.mjs",
+          "uri": "skill://blockbench/blockbench-substance/scripts/sat_locate.mjs",
           "digest": "sha256:3f8280beec4bf3bf84a00f795ec5c6a1e8e7ac5eff0ed034c4cc58116032f5e5",
           "size": 3815
         },
         {
-          "uri": "skill://blockbench-substance/scripts/sat_render.mjs",
+          "uri": "skill://blockbench/blockbench-substance/scripts/sat_render.mjs",
           "digest": "sha256:2ebb6affcd8889853ff5c6ee84429cf683aa4fef05452aef6adaec98a4c78261",
           "size": 5722
         }
       ]
     },
     {
-      "uri": "skill://blockbench-texturing/SKILL.md",
+      "uri": "skill://blockbench/blockbench-texturing/SKILL.md",
       "frontmatter": {
         "name": "blockbench-texturing",
         "description": "Create and paint textures in Blockbench using MCP tools. Use when creating textures, painting on models, using brush tools, filling colors, drawing shapes, applying gradients, managing texture layers, or working with UV mapping. Covers pixel art texturing, procedural painting, and UV manipulation."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-texturing/SKILL.md",
+          "uri": "skill://blockbench/blockbench-texturing/SKILL.md",
           "digest": "sha256:304d5e7500ef1f44fc2d9d1ce23e16b3869fc9aa60fe11e955694cdca2a9ee23",
           "size": 19614
         },
         {
-          "uri": "skill://blockbench-texturing/references/uv-scale-and-distortion.md",
+          "uri": "skill://blockbench/blockbench-texturing/references/uv-scale-and-distortion.md",
           "digest": "sha256:f07bace9061d708c0414cdba97c6d0c14ea32ce462e71c42d59ec485ad44211e",
           "size": 7762
         }
       ]
     },
     {
-      "uri": "skill://blockbench-use/SKILL.md",
+      "uri": "skill://blockbench/blockbench-use/SKILL.md",
       "frontmatter": {
         "name": "blockbench-use",
         "description": "Load before Blockbench MCP calls that create, modify, or export content. Discover the active format and tools, route to modeling, UV/texturing, animation, particle, PBR, or Hytale guidance, and verify the requested result."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-use/SKILL.md",
+          "uri": "skill://blockbench/blockbench-use/SKILL.md",
           "digest": "sha256:85b6aa4ec09b514746ffcb48ae3a89312c7b22c8402dd9b772010287174d7c0f",
           "size": 8275
         },
         {
-          "uri": "skill://blockbench-use/references/appearance-and-performance.md",
+          "uri": "skill://blockbench/blockbench-use/references/appearance-and-performance.md",
           "digest": "sha256:0f789e51c445b0f520378e5da0fa9300c547b85fe83711714fe783a54e066116",
           "size": 10018
         },
         {
-          "uri": "skill://blockbench-use/references/bedrock-material-instances.md",
+          "uri": "skill://blockbench/blockbench-use/references/bedrock-material-instances.md",
           "digest": "sha256:8c40aed4988c278adb120a9158fffeff08a891f2da2311f3b57ed2b553974460",
           "size": 5275
         },
         {
-          "uri": "skill://blockbench-use/references/formats-and-delivery.md",
+          "uri": "skill://blockbench/blockbench-use/references/formats-and-delivery.md",
           "digest": "sha256:b29c85ab43c47d52f15f422ae4d8b99034cc6c3f85119fe72def69c3ccd094cd",
           "size": 9021
         },
         {
-          "uri": "skill://blockbench-use/references/real-time-asset-planning.md",
+          "uri": "skill://blockbench/blockbench-use/references/real-time-asset-planning.md",
           "digest": "sha256:0a2ef74440cb51b9ac5dbcc8849ecc75bc8e9d5728d128d1db7e53bcfed47fde",
           "size": 13220
         }
       ]
     },
     {
-      "uri": "skill://blockbench-vanilla-textures/SKILL.md",
+      "uri": "skill://blockbench/blockbench-vanilla-textures/SKILL.md",
       "frontmatter": {
         "name": "blockbench-vanilla-textures",
         "description": "Pull original (\"vanilla\") Minecraft textures from Mojang's bedrock-samples repository through the jsDelivr CDN and apply them to Blockbench models, resolving block IDs to per-face files, tinting grayscale grass/leaves/water, tiling large faces, handling flipbooks, and importing the vanilla PBR texture_set (MERS/normal). Use when the user asks for vanilla, default, original, real or Minecraft-accurate textures, names a Minecraft block or material for a model (brick wall, oak log, stone bricks, grass block, wool, glass), wants a model to match the base game, or needs a Bedrock texture name mapped to Java Edition. Works for Bedrock, Java and generic models."
       },
       "resources": [
         {
-          "uri": "skill://blockbench-vanilla-textures/SKILL.md",
+          "uri": "skill://blockbench/blockbench-vanilla-textures/SKILL.md",
           "digest": "sha256:8543357894bd9b8babfb24ab205dcf8fe3c846eb0cda93d40ec0fd3057399e70",
           "size": 11702
         },
         {
-          "uri": "skill://blockbench-vanilla-textures/references/names-tints-and-animation.md",
+          "uri": "skill://blockbench/blockbench-vanilla-textures/references/names-tints-and-animation.md",
           "digest": "sha256:b4276314cd2859bdaf933a5a684d6b6dff4326d3fd3e0f0a7237486f1b704fcc",
           "size": 6846
         },
         {
-          "uri": "skill://blockbench-vanilla-textures/scripts/tint_texture.mjs",
+          "uri": "skill://blockbench/blockbench-vanilla-textures/scripts/tint_texture.mjs",
           "digest": "sha256:e6dcccd9c75e7c6c517302ff46ab5e1487485dcee4d9b5cb77e6e7db970cdf09",
           "size": 5406
         },
         {
-          "uri": "skill://blockbench-vanilla-textures/scripts/vanilla_texture.mjs",
-          "digest": "sha256:af908e4f4f9e5a1fb7c1bc91719ebf0628e47fc0171428e4b4538d83b600b677",
-          "size": 13377
+          "uri": "skill://blockbench/blockbench-vanilla-textures/scripts/vanilla_texture.mjs",
+          "digest": "sha256:2bcaae74b2fef385eacb0ad58cbadcc9dd0466e31f33e7563783ffd198568fff",
+          "size": 14041
         }
       ]
     }

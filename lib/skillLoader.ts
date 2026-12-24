@@ -1,6 +1,6 @@
 import type { SkillResourceEntry } from "@modelcontextprotocol/server/ext/skills";
 import { isAbsoluteLocalPath } from "@/lib/local-files";
-import { skillCacheRoot } from "@/lib/skillSource";
+import { skillBaseUri, skillCacheRoot } from "@/lib/skillSource";
 import catalog from "@/skills/catalog.json";
 
 interface SkillLoaderOptions {
@@ -44,8 +44,9 @@ export function createSkillLoader(options: SkillLoaderOptions) {
   const cache = new Map<string, Promise<Uint8Array>>();
 
   async function load(file: SkillResourceEntry): Promise<Uint8Array> {
-    const segments = file.uri.slice("skill://".length).split("/").map(decodeURIComponent);
-    if (!file.uri.startsWith("skill://") || segments.some(s => !s || s === "." || s === ".." || /[\\/:\0]/.test(s))) {
+    const segments = file.uri.slice(skillBaseUri.length).split("/").map(decodeURIComponent);
+    if (!file.uri.startsWith(skillBaseUri) || segments.length < 2 ||
+        segments.some(s => !s || s === "." || s === ".." || /[\\/:\0]/.test(s))) {
       throw new Error("Invalid skill file path.");
     }
     if (!/^sha256:[a-f0-9]{64}$/.test(file.digest)) throw new Error("Invalid skill digest.");

@@ -38,13 +38,27 @@ describe("headless CLI", () => {
     await rm(temp, { recursive: true, force: true });
   });
 
+  test.each([
+    ["--web-url-max", "0"],
+    ["--web-url-inline-max", "invalid"],
+    ["--web-app-url", "file:///tmp/"],
+  ])("rejects invalid %s before announcing readiness or receiving MCP traffic", (flag, value) => {
+    const result = Bun.spawnSync([process.execPath, "run", join(import.meta.dir, "index.ts"), "--root", root, flag, value], {
+      stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 5_000,
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain(flag);
+    expect(result.stderr.toString()).not.toContain(" ready.");
+    expect(result.stdout.length).toBe(0);
+  });
+
   test("modern stdio publishes verified skills and preserves per-request AI attribution", async () => {
     const client = await startServer(root, temp, true);
     try {
       expect(client.getProtocolEra()).toBe("modern");
       const skills = new SkillsClient(client);
       expect((await skills.list()).skills).toHaveLength(catalog.entries.length);
-      const entry = await skills.get("skill://blockbench-modeling/SKILL.md");
+      const entry = await skills.get("skill://blockbench/blockbench-modeling/SKILL.md");
       if (hasSkillCache) expect((await skills.read(entry.skill)).verified).toBe(true);
       await client.callTool({ name: "bbmodel_create", arguments: { file: "modern.bbmodel" } });
       const model: unknown = await Bun.file(join(root, "modern.bbmodel")).json();

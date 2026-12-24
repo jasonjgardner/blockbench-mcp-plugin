@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { parseArgs, isDeepStrictEqual } from "node:util";
 import { SkillSchema } from "@modelcontextprotocol/core/ext/skills";
 import { skillEntry, type Skill } from "@modelcontextprotocol/server/ext/skills";
-import { skillRepository, skillCacheRoot } from "../lib/skillSource";
+import { skillBaseUri, skillRepository, skillCacheRoot } from "../lib/skillSource";
 import catalog from "../skills/catalog.json";
 
 const root = resolve(import.meta.dir, "..");
@@ -57,7 +57,7 @@ export async function readSkills(repository: string, revision: string) {
   if (!groups.size) throw new Error("No upstream skills found.");
   const entries: Skill[] = [];
   for (const [name, files] of groups) {
-    const entry = await skillEntry(name, files);
+    const entry = await skillEntry(name, files, { baseUri: skillBaseUri });
     if (entry.frontmatter.name !== name) throw new Error(`Skill name mismatch in ${name}`);
     entries.push(entry);
   }
