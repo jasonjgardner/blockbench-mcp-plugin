@@ -324,7 +324,7 @@ const invalidTextureSetCases: IInvalidTextureSetCase[] = [
   {
     label: "an empty object",
     contents: JSON.stringify({}),
-    error: /Invalid texture set: format_version: Required; minecraft:texture_set: Required/,
+    error: /Invalid texture set: format_version: Invalid option: expected one of .+; minecraft:texture_set: Invalid input: expected object, received undefined/,
   },
   {
     label: "normal and heightmap layers together",

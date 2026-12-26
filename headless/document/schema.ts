@@ -131,7 +131,7 @@ export type IElement = ICube | IMesh | IOtherElement;
 /**
  * Any outliner element. Old files may omit `type`; Blockbench treats those as cubes.
  */
-export const elementSchema: z.ZodType<IElement, z.ZodTypeDef, unknown> = z.preprocess(
+export const elementSchema: z.ZodType<IElement> = z.preprocess(
   (value) => {
     const isUntypedObject = typeof value === "object" && value !== null && !("type" in value);
     return isUntypedObject ? { ...value, type: "cube" } : value;
@@ -168,7 +168,7 @@ export interface IOutlinerGroupRef {
 export type OutlinerNode = string | IOutlinerGroupRef;
 
 /** Outliner tree schema (5.0 shape: groups referenced by UUID). */
-export const outlinerNodeSchema: z.ZodType<OutlinerNode, z.ZodTypeDef, unknown> = z.lazy(() =>
+export const outlinerNodeSchema: z.ZodType<OutlinerNode> = z.lazy(() =>
   z.union([
     z.string(),
     z

@@ -1,114 +1,10 @@
 /// <reference types="blockbench-types" />
 import type { FormElementOptions, InputFormConfig } from "blockbench-types/generated/interface/form";
-import { z } from "zod";
+import type { z } from "zod";
+import { getZodTypeMeta } from "@/ui/schemaField";
 import { getAllToolDefinitions } from "@/lib/factories";
 
 type IFormElementOptions = FormElementOptions;
-
-/** Blockbench form input types this dialog maps Zod schemas onto. */
-type FormFieldType = "text" | "number" | "checkbox" | "select" | "textarea";
-
-/**
- * Extracts metadata from a Zod schema type
- */
-function getZodTypeMeta(zodType: z.ZodType): {
-  type: FormFieldType;
-  isOptional: boolean;
-  isArray: boolean;
-  description?: string;
-  defaultValue?: unknown;
-  enumValues?: string[];
-  min?: number;
-  max?: number;
-  innerType?: z.ZodType;
-} {
-  const def = zodType._def as Record<string, unknown>;
-  const typeName = def.typeName as string;
-
-  let isOptional = false;
-  let isArray = false;
-  let description = def.description as string | undefined;
-  let defaultValue: unknown = undefined;
-  let enumValues: string[] | undefined;
-  let min: number | undefined;
-  let max: number | undefined;
-  let innerType: z.ZodType | undefined;
-
-  // Unwrap optional/nullable/default types
-  if (typeName === "ZodOptional" || typeName === "ZodNullable") {
-    isOptional = true;
-    const inner = def.innerType as z.ZodType;
-    const innerMeta = getZodTypeMeta(inner);
-    return { ...innerMeta, isOptional: true };
-  }
-
-  if (typeName === "ZodDefault") {
-    defaultValue = (def.defaultValue as () => unknown)?.();
-    const inner = def.innerType as z.ZodType;
-    const innerMeta = getZodTypeMeta(inner);
-    return { ...innerMeta, defaultValue, isOptional: true };
-  }
-
-  // Handle array types
-  if (typeName === "ZodArray") {
-    isArray = true;
-    innerType = def.type as z.ZodType;
-  }
-
-  // Handle enum types
-  if (typeName === "ZodEnum") {
-    enumValues = def.values as string[];
-  }
-
-  // Handle number constraints
-  if (typeName === "ZodNumber") {
-    const checks = def.checks as Array<{ kind: string; value: number }> | undefined;
-    checks?.forEach((check) => {
-      if (check.kind === "min") min = check.value;
-      if (check.kind === "max") max = check.value;
-    });
-  }
-
-  // Map Zod types to form types
-  let type: FormFieldType = "text";
-  switch (typeName) {
-    case "ZodString":
-      type = "text";
-      break;
-    case "ZodNumber":
-      type = "number";
-      break;
-    case "ZodBoolean":
-      type = "checkbox";
-      break;
-    case "ZodEnum":
-      type = "select";
-      break;
-    case "ZodArray":
-      type = "textarea"; // Arrays will be JSON input
-      break;
-    case "ZodObject":
-      type = "textarea"; // Objects will be JSON input
-      break;
-    case "ZodUnion":
-      type = "textarea"; // Unions will be JSON input
-      break;
-    default:
-      type = "text";
-  }
-
-  return {
-    type,
-    isOptional,
-    isArray,
-    description,
-    defaultValue,
-    enumValues,
-    min,
-    max,
-    innerType,
-  };
-}
 
 /**
  * Converts a Zod schema to Blockbench InputFormConfig
@@ -120,7 +16,6 @@ function zodSchemaToFormConfig(
 
   for (const [fieldName, zodType] of Object.entries(inputSchema)) {
     const meta = getZodTypeMeta(zodType);
-    const def = zodType._def as Record<string, unknown>;
 
     const fieldConfig: IFormElementOptions = {
       label: `${fieldName}${meta.isOptional ? "" : " *"}`,
@@ -157,10 +52,10 @@ function zodSchemaToFormConfig(
     // Arrays and objects get textarea with larger height
     if (meta.type === "textarea") {
       fieldConfig.height = 100;
-      if (meta.isArray) {
+      if (meta.jsonType === "array") {
         fieldConfig.placeholder = tl("mcp.dialog.json_array_placeholder");
         fieldConfig.value = fieldConfig.value ?? "[]";
-      } else if ((def.typeName as string) === "ZodObject") {
+      } else if (meta.jsonType === "object" && !meta.isOptional) {
         fieldConfig.placeholder = tl("mcp.dialog.json_object_placeholder");
         fieldConfig.value = fieldConfig.value ?? "{}";
       }

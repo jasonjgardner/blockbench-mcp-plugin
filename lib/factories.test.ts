@@ -381,8 +381,35 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
       },
       required: ["name"],
     });
-    expect("shape" in createTextureParameters).toBe(false);
     expect(getAllToolDefinitions().create_texture?.inputSchema.name?.safeParse("mark").success).toBe(true);
+  });
+
+  test("rejects oversized arrays before visiting any items or executing the tool", async () => {
+    const visit = mock(() => true);
+    const item = z.number().refine(visit);
+    const execute = mock(async () => "accepted");
+    createTool("arrays", {
+      description: "Check limits before validation.",
+      parameters: z.object({ vector: z.array(item).length(2), groups: z.record(z.string(), z.array(item)) }),
+      execute,
+    });
+    const client = await connectClient(mode);
+    const call = (vector: number[], groups: Record<string, number[]>) =>
+      client.callTool({ name: "arrays", arguments: { vector, groups } });
+
+    expect((await call([1, 2, 3], {})).isError).toBe(true);
+    expect(visit).not.toHaveBeenCalled();
+
+    const batch = new Array<number>(50_000).fill(1);
+    const oversized = await call([1, 2], { a: batch, b: batch });
+    expect(oversized.isError).toBe(true);
+    expect(oversized.content).toEqual([{ type: "text", text: expect.stringContaining("100,000 total array items") }]);
+    expect(visit).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+
+    expect((await call([1, 2], { a: [3] })).isError).not.toBe(true);
+    expect(visit).toHaveBeenCalledTimes(3);
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 
   test("publishes Copilot-compatible input schemas", async () => {
@@ -401,7 +428,7 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
         settings: heterogeneousTuple,
         empty: emptyTuple,
         rest: restTuple,
-        options: z.record(z.unknown()),
+        options: z.record(z.string(), z.unknown()),
       }),
       execute: async () => "published",
     });
@@ -492,6 +519,7 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     }).transform(objectTransform);
     const execute = mock(async (args: z.infer<typeof parameters>) => JSON.stringify(args));
     createTool("transform", { description: "Transform input.", parameters, execute });
+    expect(Object.keys(getAllToolDefinitions().transform!.inputSchema)).toEqual(["label", "count"]);
     const client = await connectClient(mode);
     const result = await client.callTool({ name: "transform", arguments: { label: "mark" } });
 

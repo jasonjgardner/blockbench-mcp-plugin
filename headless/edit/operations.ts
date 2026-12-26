@@ -51,6 +51,9 @@ export const faceInputSchema = z.object({
   rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
 });
 
+// A caller can change one face without specifying the other five.
+const faceOverrides = z.partialRecord(cubeFaceNameSchema, faceInputSchema).optional();
+
 /** Adds a group (bone). */
 export const addGroupOp = z.object({
   op: z.literal("add_group"),
@@ -58,7 +61,7 @@ export const addGroupOp = z.object({
   origin: vec3Schema.default([0, 0, 0]).describe("Pivot point."),
   rotation: vec3Schema.default([0, 0, 0]).describe("Degrees, applied Z·Y·X about the origin."),
   parent: parentRef,
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
 });
 
 /** Adds a cube. */
@@ -75,8 +78,8 @@ export const addCubeOp = z.object({
   uv_offset: vec2Schema.optional().describe("Box-UV layout position."),
   mirror_uv: z.boolean().optional(),
   texture: textureRef.optional().describe("Texture for every face."),
-  faces: z.record(cubeFaceNameSchema, faceInputSchema).optional(),
-  uuid: z.string().uuid().optional(),
+  faces: faceOverrides,
+  uuid: z.guid().optional(),
 });
 
 /** Changes a group or cube. */
@@ -90,7 +93,7 @@ export const updateNodeOp = z.object({
   to: vec3Schema.optional().describe("Cubes only."),
   inflate: z.number().optional().describe("Cubes only."),
   uv_offset: vec2Schema.optional().describe("Cubes only."),
-  faces: z.record(cubeFaceNameSchema, faceInputSchema).optional().describe("Cubes only. Per-face UV, texture or rotation changes; unlisted faces are kept."),
+  faces: faceOverrides.describe("Cubes only. Per-face UV, texture or rotation changes; unlisted faces are kept."),
   mirror_uv: z.boolean().optional(),
   parent: z.string().min(1).nullable().optional().describe("Move under this group; null moves to the root."),
 });
@@ -109,7 +112,7 @@ export const addTextureOp = z.object({
   channel: z.enum(PBR_CHANNELS).optional().describe("PBR channel inside the material; defaults to color."),
   wrap_mode: z.enum(["limited", "repeat"]).optional().describe("repeat tiles the image when face UVs exceed the texture."),
   render_mode: z.enum(["default", "emissive", "additive", "layered"]).optional().describe("emissive makes the texture glow in Blockbench and bb-render (signs, light panels)."),
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
 });
 
 /** Adds a PBR material (a texture group with `is_material`). */
@@ -119,7 +122,7 @@ export const addMaterialOp = z.object({
   color_value: fixedArray(z.number(), 4).optional().describe("Uniform RGBA 0-255, used when no color texture is assigned."),
   mer_value: fixedArray(z.number(), 3).optional().describe("Uniform metalness, emissive, roughness 0-255, used when no MER texture is assigned."),
   subsurface_value: z.number().min(0).max(255).optional(),
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
 });
 
 /** Changes a material's name or uniform values. */
@@ -162,7 +165,7 @@ export const addAnimationOp = z.object({
   length: z.number().min(0),
   loop: z.enum(["once", "loop", "hold"]).default("once"),
   snapping: z.number().int().positive().default(24),
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
 });
 
 /** Deletes an animation clip and all of its keyframes. */

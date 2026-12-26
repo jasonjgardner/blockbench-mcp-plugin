@@ -430,7 +430,7 @@ test("group UUID takes precedence over a different group's matching name", async
 });
 
 test.each(["from", "to", "origin", "rotation"])("non-finite %s rejects before Undo", async property => {
-  await expect(tools.call("place_cube", { elements: [{ name: "Bad", [property]: [0, Infinity, 0] }] })).rejects.toThrow("finite numbers");
+  await expect(tools.call("place_cube", { elements: [{ name: "Bad", [property]: [0, Infinity, 0] }] })).rejects.toThrow("expected number, received Infinity");
   expect(undo.starts).toBe(0);
   expect(HostCube.all).toEqual([]);
 });

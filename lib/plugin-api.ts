@@ -91,15 +91,18 @@ function validateDescription(description: unknown, name: string): string {
 }
 
 /**
- * Accepts any Zod schema, including one from a plugin's own bundled copy.
+ * Accepts Zod 4 schemas, including those from a plugin's own bundled copy.
  * Instances are duck-typed because a second zod bundle fails `instanceof`.
  */
-function validateParameters(parameters: unknown, name: string): z.ZodTypeAny {
+function validateParameters(parameters: unknown, name: string): z.ZodType<Record<string, unknown>> {
   if (parameters === undefined) return z.object({});
-  const candidate = parameters as { parse?: unknown; _def?: unknown; "~standard"?: unknown } | null;
-  const zodLike = typeof candidate === "object" && candidate !== null && typeof candidate.parse === "function" && ("_def" in candidate || "~standard" in candidate);
-  if (!zodLike) throw new TypeError(`MCP tool "${name}": parameters must be a Zod schema. Build it with MCP.z.object({ ... }) so zod is not bundled twice.`);
-  return parameters as z.ZodTypeAny;
+  const candidate = parameters as Partial<z.ZodType> | null;
+  const zodLike = candidate?._zod?.version?.major === 4
+    && typeof candidate.parseAsync === "function"
+    && typeof candidate.safeParseAsync === "function"
+    && typeof candidate["~standard"]?.jsonSchema?.input === "function";
+  if (!zodLike) throw new TypeError(`MCP tool "${name}": parameters must be a Zod 4 schema. Build it with MCP.z.object({ ... }) so zod is not bundled twice.`);
+  return parameters as z.ZodType<Record<string, unknown>>;
 }
 
 const toContext = (context: IToolContext | undefined): IMcpToolContext => context ?? { reportProgress: () => {} };

@@ -363,7 +363,7 @@ describe("mesh edits validate first and roll back on failure", () => {
     await expect(executeText("move_mesh_vertices", { mesh_id: mesh.uuid, offset: [0, 1, 0], vertices: ["9999", "nope"] })).rejects.toThrow('has no vertex "nope"');
     await expect(executeText("move_mesh_vertices", { mesh_id: mesh.uuid, offset: [0, 1, 0] })).rejects.toThrow("No vertices selected");
     await expect(executeText("move_mesh_vertices", { mesh_id: mesh.uuid, offset: [0, 1, 0], vertices: [] })).rejects.toThrow("vertices is empty");
-    await expect(executeText("move_mesh_vertices", { mesh_id: mesh.uuid, offset: [0, Number.POSITIVE_INFINITY, 0], vertices: ["9999"] })).rejects.toThrow("finite");
+    await expect(executeText("move_mesh_vertices", { mesh_id: mesh.uuid, offset: [0, Number.POSITIVE_INFINITY, 0], vertices: ["9999"] })).rejects.toThrow("expected number, received Infinity");
     expect(undoHost.starts).toBe(starts);
     expect(await executeText("move_mesh_vertices", { mesh_id: mesh.uuid, offset: [0, 1, 0], vertices: ["9999", "9999"] })).toBe('Moved 1 vertices of mesh "triangle"');
     expect(mesh.vertices["9999"]).toEqual([0, 1, 0]);

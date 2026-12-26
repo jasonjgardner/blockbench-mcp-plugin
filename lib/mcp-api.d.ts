@@ -5,7 +5,7 @@
  * to get typed access to the `MCP` global that the MCP Server plugin installs.
  * Types only: nothing here runs at build time, and the MCP plugin is never
  * bundled into yours. The `z` property needs `zod` installed as a dev
- * dependency for its types (`bun add -d zod`); at runtime it is MCP's own
+ * dependency for its types (`bun add -d zod@^4.6.7`); at runtime it is MCP's own
  * instance, so you never bundle zod either.
  *
  * Registration works whichever plugin Blockbench loads first. Push a setup entry
@@ -165,12 +165,19 @@ export interface IMcpToolListing {
   plugin?: string;
 }
 
+/** The desktop bundle includes Zod's default English messages only. */
+type DesktopLocales = Pick<typeof Zod.locales, "en">;
+type DesktopZod = Omit<typeof Zod, "locales" | "core"> & {
+  readonly locales: DesktopLocales;
+  readonly core: Omit<typeof Zod.core, "locales"> & { readonly locales: DesktopLocales };
+};
+
 /** The object installed as `globalThis.MCP` while the MCP Server plugin is loaded. */
 export interface IBlockbenchMcpApi {
   /** MCP Server plugin version. */
   readonly version: string;
-  /** MCP's own zod instance, so schemas never come from a second bundled copy. */
-  readonly z: typeof Zod;
+  /** MCP's own Zod 4 instance, so schemas never come from a second bundled copy. */
+  readonly z: DesktopZod;
   /**
    * Registers a tool with every connected MCP client and the MCP panel.
    * @throws {Error} When the name is invalid or already taken, or `parameters` is not a Zod schema.

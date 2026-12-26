@@ -78,7 +78,7 @@ describe("headless MCP server", () => {
         return;
       }
       if (typeof value !== "object" || value === null) return;
-      if (path === "bbmodel_edit.properties.operations.items.anyOf[0].properties.origin" || path === "bbmodel_particle_effect.properties.design.properties.texture_size") {
+      if (path === "bbmodel_edit.properties.operations.items.oneOf[0].properties.origin" || path === "bbmodel_particle_effect.properties.design.properties.texture_size") {
         fixedArrays.set(path, value);
       }
       Object.entries(value).forEach(([key, nested]) => {
@@ -88,7 +88,7 @@ describe("headless MCP server", () => {
     };
     tools.forEach((tool) => inspect(tool.inputSchema, tool.name));
     expect(invalidItems).toEqual([]);
-    expect(fixedArrays.get("bbmodel_edit.properties.operations.items.anyOf[0].properties.origin")).toMatchObject({
+    expect(fixedArrays.get("bbmodel_edit.properties.operations.items.oneOf[0].properties.origin")).toMatchObject({
       type: "array",
       items: { type: "number" },
       minItems: 3,

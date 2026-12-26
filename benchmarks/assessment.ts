@@ -8,7 +8,7 @@ const modelSchema = z
         z
           .object({
             type: z.string().optional(),
-            faces: z.record(z.unknown()).optional(),
+            faces: z.record(z.string(), z.unknown()).optional(),
           })
           .passthrough(),
       )
@@ -22,7 +22,7 @@ const modelSchema = z
             uuid: z.string().optional(),
             length: z.number().optional(),
             loop: z.string().optional(),
-            animators: z.record(z.unknown()).optional(),
+            animators: z.record(z.string(), z.unknown()).optional(),
           })
           .passthrough(),
       )

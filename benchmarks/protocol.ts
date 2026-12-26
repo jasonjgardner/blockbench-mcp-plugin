@@ -8,7 +8,7 @@ export const actionSchema = z.discriminatedUnion("action", [
     .object({
       action: z.literal("call_tool"),
       name: z.string(),
-      arguments: z.record(z.unknown()),
+      arguments: z.record(z.string(), z.unknown()),
     })
     .strict(),
   z.object({ action: z.literal("read_context"), path: z.string() }).strict(),

@@ -30,7 +30,7 @@ export const addLocatorOp = z.object({
   position: vec3Schema.describe("Absolute model position (16 units per block), like a cube corner."),
   rotation: vec3Schema.optional().describe("Degrees; orients effects that use local space."),
   ignore_inherited_scale: z.boolean().optional(),
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
 });
 
 /** Adds a particle effect to an animation, or replaces one with the same name at the same time. */
