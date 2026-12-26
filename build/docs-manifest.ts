@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { legacyPrompts } from "@/lib/legacyPrompts";
 import type { IToolSpec, IPromptSpec, IResourceSpec } from "@/lib/factories";
 
 // Tool docs imports — each file exports schemas at module level with zero Blockbench deps
@@ -57,72 +57,8 @@ export const toolManifest: ICategoryGroup[] = [
   { category: "Hytale Integration", tools: hytaleToolDocs },
 ];
 
-// Prompt specs defined inline — server/prompts.ts uses macros that complicate direct import
-export const promptDocs: IPromptSpec[] = [
-  {
-    name: "blockbench_native_apis",
-    description:
-      "Essential information about Blockbench v5.0 native API security model and requireNativeModule() usage. Use this when working with Node.js modules, file system access, or native APIs in Blockbench plugins.",
-    status: "stable",
-  },
-  {
-    name: "blockbench_code_eval_safety",
-    description:
-      "Critical safety guide for agents using code evaluation/execution tools with Blockbench v5.0+. Contains breaking changes, quick reference, common mistakes, and safe code patterns for native module usage.",
-    status: "stable",
-  },
-  {
-    name: "model_creation_strategy",
-    title: "Model Creation Strategy",
-    description: "A strategy for creating a new 3D model in Blockbench.",
-    argsSchema: z.object({
-      format: z
-        .enum(["java_block", "bedrock"])
-        .optional()
-        .describe("Target model format."),
-      approach: z
-        .enum(["ui", "programmatic", "import"])
-        .optional()
-        .describe("Creation approach to use."),
-    }),
-    status: "stable",
-  },
-  {
-    name: "hytale_model_creation",
-    title: "Hytale Model Creation Guide",
-    description:
-      "Comprehensive guide for creating Hytale character and prop models. Covers format selection, node limits, shading modes, stretch, quads, and best practices.",
-    argsSchema: z.object({
-      format_type: z
-        .enum(["character", "prop", "both"])
-        .describe("Which format type to focus on.")
-        .optional()
-        .default("both"),
-    }),
-    status: "experimental",
-  },
-  {
-    name: "hytale_animation_workflow",
-    title: "Hytale Animation Workflow",
-    description:
-      "Guide for creating animations for Hytale models. Covers 60 FPS timing, quaternion rotations, visibility keyframes, loop modes, and common animation patterns.",
-    argsSchema: z.object({
-      animation_type: z
-        .enum(["walk", "idle", "attack", "general"])
-        .describe("Type of animation to focus on.")
-        .optional()
-        .default("general"),
-    }),
-    status: "experimental",
-  },
-  {
-    name: "hytale_attachments",
-    title: "Hytale Attachments System",
-    description:
-      "Guide for creating and managing attachments in Hytale models. Covers attachment collections, piece bones, modular equipment, and best practices.",
-    status: "experimental",
-  },
-];
+// Share schemas without importing desktop registration or Blockbench globals.
+export const promptDocs: IPromptSpec[] = legacyPrompts.map(spec => ({ ...spec, deprecated: true }));
 
 // Resource specs defined inline — server/resources.ts uses Blockbench globals at module level
 export const resourceDocs: IResourceSpec[] = [

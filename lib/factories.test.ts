@@ -16,6 +16,7 @@ import {
 } from "@/lib/factories";
 import { createServer, getServer, setServer } from "@/server/server";
 import { createTextureParameters } from "@/server/tools/texture";
+import { registerLegacyPrompts } from "@/server/prompts";
 import { registerModeTools } from "@/server/tools/modes";
 import { installGlobals } from "@/tests/helpers/globals";
 
@@ -106,6 +107,36 @@ test("registry listeners see one complete snapshot per availability change", () 
 });
 
 describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode) => {
+  test.each([false, true])("legacy prompts direct clients to listed skills (Hytale enabled: %p)", async enabled => {
+    const restore = installGlobals({ Plugins: { installed: [{ id: "hytale_plugin", disabled: !enabled }] } });
+    try {
+      registerLegacyPrompts();
+      const client = await connectClient(mode);
+      const { resources } = await client.listResources();
+      const listed = new Set(resources.map(resource => resource.uri));
+      const names = ["blockbench_native_apis", "blockbench_code_eval_safety", "model_creation_strategy"];
+      if (enabled) names.push("hytale_model_creation", "hytale_animation_workflow", "hytale_attachments");
+      const listing = (await client.listPrompts()).prompts;
+      expect(listing.map(prompt => prompt.name).sort()).toEqual(names.sort());
+      for (const prompt of listing) {
+        expect(prompt.description).toStartWith("Deprecated.");
+        const result = await client.getPrompt({ name: prompt.name, arguments: {} });
+        const { content } = result.messages[0];
+        if (content.type !== "text") throw new Error("Expected migration instructions");
+        const uris = content.text.match(/skill:\/\/\S+\/SKILL\.md/g) ?? [];
+        expect(uris.length).toBeGreaterThan(0);
+        for (const uri of uris) expect(listed.has(uri)).toBe(true);
+      }
+
+      const name = "model_creation_strategy";
+      const model = await client.getPrompt({ name, arguments: { format: "bedrock", approach: "import" } });
+      expect(model.messages[0].content).toMatchObject({ text: expect.stringContaining("format: bedrock\napproach: import") });
+      await expect(client.getPrompt({ name, arguments: { format: "unsupported" } })).rejects.toThrow();
+    } finally {
+      restore();
+    }
+  });
+
   test("registers typed prompt arguments and SDK prompt results", async () => {
     const argsSchema = z.object({ name: z.string().describe("Name to greet.") });
     createPrompt("greeting", {

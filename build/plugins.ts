@@ -89,6 +89,18 @@ export const textFileLoaderPlugin: BunPlugin = {
 export const blockbenchCompatPlugin: BunPlugin = {
   name: "blockbench-compat",
   setup(build) {
+    // Bun can install separate copies of Zod 4 under SDK core and server.
+    // Share only matching versions, leaving the plugin's Zod 3 schemas alone.
+    const sdkZod = new Map<string, string>();
+    build.onResolve({ filter: /^zod\/v4$/ }, async ({ importer, path, resolveDir }) => {
+      if (!/[\\/]@modelcontextprotocol[\\/]/.test(importer)) return;
+      const { version } = await Bun.file(Bun.resolveSync("zod/package.json", resolveDir)).json();
+      if (typeof version !== "string" || !version.startsWith("4.")) return;
+      const entry = sdkZod.get(version) ?? Bun.resolveSync(path, resolveDir);
+      sdkZod.set(version, entry);
+      return { path: entry };
+    });
+
     build.onResolve({ filter: /^process$/ }, (args) => {
       return { path: args.path, namespace: "blockbench-compat" };
     });
@@ -225,3 +237,15 @@ export { getRequestListener };
     });
   },
 };
+
+export const desktopBundle = {
+  target: "node",
+  format: "cjs",
+  // The desktop renderer serves HTTP. Select the SDK's smaller browser JSON
+  // Schema validator while keeping Node built-ins. Its stdio shim is a stub,
+  // so the headless CLI must keep using its separate Bun build.
+  conditions: ["browser"],
+  // Drop the Bun-only skill cache lookup and its absolute build machine path.
+  define: { Bun: "undefined" },
+  plugins: [blockbenchCompatPlugin, textFileLoaderPlugin],
+} satisfies Partial<Bun.BuildConfig>;

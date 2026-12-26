@@ -1,3 +1,7 @@
+// Explicit imports keep build flags available to macros when the desktop
+// bundle replaces the global Bun identifier.
+import { argv, env } from "bun";
+
 /**
  * ANSI color codes for console output
  */
@@ -63,8 +67,8 @@ export function minifySVG(svg: string): string {
     .trim();
 }
 
-const isWatchMode = Bun.argv.includes("--watch");
-const isCleanMode = Bun.argv.includes("--clean");
-const isProduction = Bun.env.NODE_ENV === "production" || Bun.argv.includes("--minify");
+const isWatchMode = argv.includes("--watch");
+const isCleanMode = argv.includes("--clean");
+const isProduction = env.NODE_ENV === "production" || argv.includes("--minify");
 
 export { isWatchMode, isCleanMode, isProduction };

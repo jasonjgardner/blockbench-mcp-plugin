@@ -2,7 +2,7 @@ import { watch } from "node:fs";
 import { mkdir, copyFile, rename, rm, stat } from "node:fs/promises";
 import { resolve, join, normalize, sep } from "node:path";
 import { log, c, isCleanMode, isProduction, isWatchMode } from "./utils";
-import { blockbenchCompatPlugin, textFileLoaderPlugin } from "./plugins";
+import { desktopBundle } from "./plugins";
 import { version } from "../package.json";
 import { sourceBuildId } from "./release-evidence";
 
@@ -41,10 +41,8 @@ async function buildPlugin(): Promise<boolean> {
   const result = await Bun.build({
     entrypoints: [entryFile],
     outdir: OUTPUT_DIR,
-    target: "node",
-    format: "cjs",
+    ...desktopBundle,
     sourcemap: Bun.argv.includes("--sourcemap") ? "external" : "none",
-    plugins: [blockbenchCompatPlugin, textFileLoaderPlugin],
     external: [
       "three",
       "tinycolor2",
@@ -71,6 +69,7 @@ async function buildPlugin(): Promise<boolean> {
     minify: isProduction,
     // Compile-time constants for dead code elimination
     define: {
+      ...desktopBundle.define,
       "process.env.NODE_ENV": isProduction ? '"production"' : '"development"',
       __DEV__: isProduction ? "false" : "true",
       __MCP_BUILD_ID__: JSON.stringify(await sourceBuildId()),

@@ -1,6 +1,6 @@
 {
-  "version": "1.10.0",
-  "generatedAt": "2026-10-15T21:27:49.261Z",
+  "version": "1.10.1",
+  "generatedAt": "2026-12-26T20:18:05.242Z",
   "tools": [
     {
       "name": "place_cube",
@@ -10213,22 +10213,25 @@
     {
       "name": "blockbench_native_apis",
       "title": "blockbench_native_apis",
-      "description": "Essential information about Blockbench v5.0 native API security model and requireNativeModule() usage. Use this when working with Node.js modules, file system access, or native APIs in Blockbench plugins.",
+      "description": "Deprecated. Use the blockbench-plugins skill for native APIs. Use requireNativeModule() for native modules and handle denied permissions.",
       "status": "stable",
+      "deprecated": true,
       "arguments": null
     },
     {
       "name": "blockbench_code_eval_safety",
       "title": "blockbench_code_eval_safety",
-      "description": "Critical safety guide for agents using code evaluation/execution tools with Blockbench v5.0+. Contains breaking changes, quick reference, common mistakes, and safe code patterns for native module usage.",
+      "description": "Deprecated. Use the blockbench-mcp-overview and blockbench-plugins skills. Prefer dedicated tools over code evaluation. Use requireNativeModule() for native modules and handle denied permissions.",
       "status": "stable",
+      "deprecated": true,
       "arguments": null
     },
     {
       "name": "model_creation_strategy",
       "title": "Model Creation Strategy",
-      "description": "A strategy for creating a new 3D model in Blockbench.",
+      "description": "Deprecated. Use the blockbench-use and blockbench-modeling skills to create a model.",
       "status": "stable",
+      "deprecated": true,
       "arguments": {
         "$ref": "#/definitions/model_creation_strategy",
         "definitions": {
@@ -10264,8 +10267,9 @@
     {
       "name": "hytale_model_creation",
       "title": "Hytale Model Creation Guide",
-      "description": "Comprehensive guide for creating Hytale character and prop models. Covers format selection, node limits, shading modes, stretch, quads, and best practices.",
+      "description": "Deprecated. Use the blockbench-hytale skill to create a character or prop.",
       "status": "experimental",
+      "deprecated": true,
       "arguments": {
         "$ref": "#/definitions/hytale_model_creation",
         "definitions": {
@@ -10293,8 +10297,9 @@
     {
       "name": "hytale_animation_workflow",
       "title": "Hytale Animation Workflow",
-      "description": "Guide for creating animations for Hytale models. Covers 60 FPS timing, quaternion rotations, visibility keyframes, loop modes, and common animation patterns.",
+      "description": "Deprecated. Use the blockbench-hytale and blockbench-animation skills to animate a Hytale model.",
       "status": "experimental",
+      "deprecated": true,
       "arguments": {
         "$ref": "#/definitions/hytale_animation_workflow",
         "definitions": {
@@ -10323,8 +10328,9 @@
     {
       "name": "hytale_attachments",
       "title": "Hytale Attachments System",
-      "description": "Guide for creating and managing attachments in Hytale models. Covers attachment collections, piece bones, modular equipment, and best practices.",
+      "description": "Deprecated. Use the blockbench-hytale skill to manage attachments.",
       "status": "experimental",
+      "deprecated": true,
       "arguments": null
     }
   ],

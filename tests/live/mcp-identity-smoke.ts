@@ -67,7 +67,10 @@ async function discoveryScenario(session: LiveSession): Promise<IDiscovery> {
   const templates = await session.client.listResourceTemplates();
   const prompts = await session.client.listPrompts();
   session.check(templates.resourceTemplates.length > 0, "resource templates are discoverable");
-  session.check(prompts.prompts.length > 0, "prompts are discoverable");
+  session.check(resources.resources.some(resource => resource.uri.startsWith("skill://") &&
+    resource.name === "blockbench-use"), "agent skills are discoverable");
+  session.check(prompts.prompts.some(prompt => prompt.name === "model_creation_strategy" &&
+    prompt.description?.includes("blockbench-modeling")), "legacy prompts point to agent skills");
   const discovery = { tools: tools.tools.length, resources: resources.resources.length, prompts: prompts.prompts.length };
   // The round trip needs a project that was already open; this suite only creates its own project afterwards.
   const initialProjectResource = resources.resources.find(resource => resource.uri.startsWith("projects://"));

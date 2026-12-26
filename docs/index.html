@@ -11,7 +11,7 @@
     <nav class="sidebar">
       <div class="sidebar-brand">
         <h1>Blockbench MCP</h1>
-        <p>v1.10.0 — API Reference</p>
+        <p>v1.10.1 — API Reference</p>
       </div>
 
       <input id="search" type="text" placeholder="Search tools..." class="search-input" />
@@ -52,7 +52,7 @@
     <main class="main">
       <header class="page-header">
         <h1>Blockbench MCP Plugin</h1>
-        <p class="subtitle">API Reference — v1.10.0</p>
+        <p class="subtitle">API Reference — v1.10.1</p>
         <nav class="stats">
           <a href="#tools"><strong>147</strong> tools (44 stable, 103 experimental)</a>
           <a href="#prompts"><strong>6</strong> prompts</a>
@@ -6086,31 +6086,32 @@
 
       <section id="prompts" class="doc-section">
         <h2 class="section-title">Prompts</h2>
+        <p>These prompts are deprecated. Discover agent skills through MCP Skills or use <code>resources/list</code> and <code>resources/read</code> with the advertised <code>skill://</code> URIs.</p>
         <div class="card">
       <div class="card-header">
         <h3 class="card-name">blockbench_native_apis</h3>
-        <div class="card-badges"><span class="badge badge-stable">stable</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       
-      <p class="card-desc">Essential information about Blockbench v5.0 native API security model and requireNativeModule() usage. Use this when working with Node.js modules, file system access, or native APIs in Blockbench plugins.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-plugins skill for native APIs. Use requireNativeModule() for native modules and handle denied permissions.</p>
       <div class="overflow-x"><p class="empty-params">No arguments</p></div>
     </div>
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">blockbench_code_eval_safety</h3>
-        <div class="card-badges"><span class="badge badge-stable">stable</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       
-      <p class="card-desc">Critical safety guide for agents using code evaluation/execution tools with Blockbench v5.0+. Contains breaking changes, quick reference, common mistakes, and safe code patterns for native module usage.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-mcp-overview and blockbench-plugins skills. Prefer dedicated tools over code evaluation. Use requireNativeModule() for native modules and handle denied permissions.</p>
       <div class="overflow-x"><p class="empty-params">No arguments</p></div>
     </div>
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">model_creation_strategy</h3>
-        <div class="card-badges"><span class="badge badge-stable">stable</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Model Creation Strategy</p>
-      <p class="card-desc">A strategy for creating a new 3D model in Blockbench.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-use and blockbench-modeling skills to create a model.</p>
       <div class="overflow-x"><table class="param-table">
       <thead>
         <tr>
@@ -6136,10 +6137,10 @@
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">hytale_model_creation</h3>
-        <div class="card-badges"><span class="badge badge-experimental">experimental</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Hytale Model Creation Guide</p>
-      <p class="card-desc">Comprehensive guide for creating Hytale character and prop models. Covers format selection, node limits, shading modes, stretch, quads, and best practices.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-hytale skill to create a character or prop.</p>
       <div class="overflow-x"><table class="param-table">
       <thead>
         <tr>
@@ -6160,10 +6161,10 @@
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">hytale_animation_workflow</h3>
-        <div class="card-badges"><span class="badge badge-experimental">experimental</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Hytale Animation Workflow</p>
-      <p class="card-desc">Guide for creating animations for Hytale models. Covers 60 FPS timing, quaternion rotations, visibility keyframes, loop modes, and common animation patterns.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-hytale and blockbench-animation skills to animate a Hytale model.</p>
       <div class="overflow-x"><table class="param-table">
       <thead>
         <tr>
@@ -6184,10 +6185,10 @@
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">hytale_attachments</h3>
-        <div class="card-badges"><span class="badge badge-experimental">experimental</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Hytale Attachments System</p>
-      <p class="card-desc">Guide for creating and managing attachments in Hytale models. Covers attachment collections, piece bones, modular equipment, and best practices.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-hytale skill to manage attachments.</p>
       <div class="overflow-x"><p class="empty-params">No arguments</p></div>
     </div>
       </section>
@@ -6301,7 +6302,7 @@
       </section>
 
       <footer class="page-footer">
-        Generated 2026-10-15T21:27:49.261Z from Zod schemas
+        Generated 2026-12-26T20:18:05.242Z from Zod schemas
       </footer>
     </main>
   </div>

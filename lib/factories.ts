@@ -39,6 +39,7 @@ export interface IToolSpec {
  * Declarative prompt spec for documentation and registration.
  */
 export interface IPromptSpec {
+  deprecated?: boolean;
   name: string;
   description: string;
   title?: string;

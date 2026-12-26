@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Blockbench MCP is a plugin that integrates the Model Context Protocol (MCP) into Blockbench, enabling AI models to interact with the 3D modeling software through exposed tools, resources, and prompts. It runs an HTTP server inside Blockbench that accepts MCP requests.
+Blockbench MCP is a plugin that integrates the Model Context Protocol (MCP) into Blockbench, enabling AI models to interact with the 3D modeling software through tools, resources, and agent skills. It runs an HTTP server inside Blockbench that accepts MCP requests.
 
 ## Build Commands
 
@@ -35,8 +35,7 @@ server/
   tools/              # Tool implementations by domain (each exports schemas + toolDocs + register fn)
   resources.ts        # MCP resource definitions
   resources/          # Resource implementations by domain
-  prompts.ts          # MCP prompts with argument completion
-  prompts/            # Prompt implementations by domain
+  prompts.ts          # Deprecated desktop prompts that direct clients to agent skills
   net.ts              # HTTP server and transport handling
 lib/
   factories.ts        # createTool(), createPrompt(), createResource(), IToolSpec/IPromptSpec/IResourceSpec
@@ -50,7 +49,7 @@ ui/
   settings.ts         # Settings registration
   statusBar.ts        # Status bar UI
 macros/
-  readPrompt.ts       # Build-time macro for embedding prompt files
+  getIcon.ts          # Plugin icon macro
 build/
   index.ts            # Bun build script with Blockbench compatibility shims
   utils.ts            # Build utilities and logging (log.info, log.step, etc.)
@@ -118,13 +117,13 @@ After adding a tool: import the `toolDocs` in `build/docs-manifest.ts`, add to `
 
 **Critical**: Never use Blockbench runtime globals (`BarItems`, `Formats`, `Plugins`, etc.) in schema construction. The doc generator imports schemas outside Blockbench. Use `z.string().describe(...)` and validate at runtime in `execute()`.
 
-**Prompt Registration**: Use `createPrompt()` from `lib/factories.ts` with optional argument completion.
+**Agent skills** live in the blockbench-mcp-project repository. Keep existing prompt names for compatibility and add new workflows as skills.
 
 **Resources**: Use `createResource()` from `lib/factories.ts` in `server/resources.ts`.
 
 **Path Alias**: Use `@/*` for imports (e.g., `@/lib/factories`).
 
-**Documentation Generation**: Run `bun run docs` to regenerate `docs/api.json` and `docs/index.html` from Zod schemas. The doc system uses `build/docs-manifest.ts` (imports tool schemas, defines prompt/resource specs inline) and `build/docs.ts` (converts via `zod-to-json-schema`, renders HTML with Tailwind).
+**Documentation Generation**: Run `bun run docs` to regenerate `docs/api.json` and `docs/index.html` from Zod schemas. The doc system uses `build/docs-manifest.ts` (imports tool and legacy prompt schemas and defines resource specs inline) and `build/docs.ts` (converts via `zod-to-json-schema`, renders HTML with Tailwind).
 
 **Headless package**: `headless/` must never touch Blockbench globals. It may import pure `lib/` modules (`block-grid`, `geckolib-validate`, `constants`, `ai-disclosure` constants and its name helpers `sanitizeAgentName` and `mergeAgents`). Its tools use `defineTool()` from `headless/tool.ts`, not `createTool()`. Keep ports of Blockbench logic (box UV, Molang inversion, legacy conversion, Bedrock compile) faithful and cite the source function. Rendering goes through `render/engine` in a Node child process because Bun cannot load Dawn. The engine's packages live in `headless/package.json` and are installed lazily by `render/runtime.ts` into `BB_RENDER_HOME` (default per-user cache), then the engine is bundled with `Bun.build` into `cli.mjs` there, because Node will not strip types from files under `node_modules` (where `npx` unpacks this repo). The install runs `npm install`; once a `headless/package-lock.json` is committed, the runtime copies it and runs `npm ci` instead, but none is committed yet, so the engine's dependencies are not pinned. `render/engine` is excluded from the root tsconfig; keep it free of `@/` imports and Bun APIs, and keep it pixel-identical to bb-render when porting fixes; unlike bb-render it only reads textures embedded as data URLs, which `render/input.ts` inlines into the copy of the model each render reads. Write tools return a `web_app` field built by `headless/app/web-link.ts`; its encoding follows Blockbench's parser in `js/web.ts` (one `decodeURIComponent`, split on `&`, first `=`), so keep `&` and line separators out of `loaddata` and keep `app/web-link.test.ts`'s parser replica in sync if Blockbench changes it. Share `web_app` links with the user in replies.
 

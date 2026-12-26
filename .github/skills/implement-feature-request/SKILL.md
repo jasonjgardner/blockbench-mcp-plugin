@@ -19,7 +19,7 @@ ${input:issueContent}
 
 Extract the following from the issue:
 
-- **Feature Type**: Tool, Resource, or Prompt
+- **Feature Type**: Tool or Resource
 - **Feature Name**: The snake_case identifier
 - **Description**: What the feature does
 - **Domain**: Which tool file to add this to (animation.ts, texture.ts, mesh.ts, etc.)
@@ -83,7 +83,7 @@ createTool(
 
 For **Resources**, use `createResource()` pattern.
 
-For **Prompts**, use `createPrompt()` pattern.
+Contribute new workflow instructions as agent skills in `blockbench-mcp-project`. The desktop prompts are deprecated.
 
 ### 4. Error Handling
 
