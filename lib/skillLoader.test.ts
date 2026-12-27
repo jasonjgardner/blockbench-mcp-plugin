@@ -5,6 +5,7 @@ import { createSkillLoader } from "./skillLoader";
 
 const source = { repository: "jasonjgardner/blockbench-mcp-project", revision: "0123456789abcdef0123456789abcdef01234567" };
 const baseUrl = `https://cdn.jsdelivr.net/gh/jasonjgardner/blockbench-mcp-project@${source.revision}/skills/`;
+const githubBase = `https://raw.githubusercontent.com/${source.repository}/${source.revision}/skills/`;
 const markdown = new TextEncoder().encode("# Blockbench\n");
 
 function entry(bytes: Uint8Array, path = "blockbench-use/SKILL.md"): SkillResourceEntry {
@@ -16,15 +17,18 @@ function entry(bytes: Uint8Array, path = "blockbench-use/SKILL.md"): SkillResour
 }
 
 /** A per-loader fake, so tests never patch global fetch or make real requests. */
-function cdn(...responses: Response[]) {
+function cdn(...responses: (Response | Error)[]) {
   const requests: string[] = [];
-  const fetch = async (input: Request | URL | string): Promise<Response> => {
+  const options: (RequestInit | undefined)[] = [];
+  const fetch = async (input: Request | URL | string, init?: RequestInit): Promise<Response> => {
+    options.push(init);
     requests.push(input instanceof Request ? input.url : String(input));
     const response = responses.shift();
-    if (!response) throw new Error("Unexpected CDN request");
+    if (!response) throw new Error("Unexpected skill request");
+    if (response instanceof Error) throw response;
     return response;
   };
-  return { requests, fetch: fetch as typeof globalThis.fetch };
+  return { requests, options, fetch: fetch as typeof globalThis.fetch };
 }
 
 describe("skill file loader", () => {
@@ -67,6 +71,43 @@ describe("skill file loader", () => {
     expect(remote.requests).toEqual([]);
     expect(await Promise.all([read(file), read({ ...file })])).toEqual([bytes, bytes]);
     expect(remote.requests).toEqual([baseUrl + "blockbench-use/assets/sample%20data.bin"]);
+  });
+
+  test("a 403 for render.cmd falls back to the pinned GitHub file once and caches verified bytes", async () => {
+    const path = "blockbench-new-model/assets/render.cmd";
+    const file = entry(markdown, path);
+    const remote = cdn(new Response(null, { status: 403 }), new Response(markdown));
+    const read = createSkillLoader({ source, fetch: remote.fetch });
+
+    expect(await Promise.all([read(file), read({ ...file })])).toEqual([markdown, markdown]);
+    expect(await read(file)).toEqual(markdown);
+    expect(remote.requests).toEqual([baseUrl + path, githubBase + path]);
+    for (const init of remote.options) {
+      expect(init).toMatchObject({ credentials: "omit", redirect: "error" });
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  test("a CDN transport failure retries the same encoded path on GitHub", async () => {
+    const path = "blockbench-use/assets/sample%20data%23a.bin";
+    const bytes = Uint8Array.of(0, 255, 13, 10);
+    const remote = cdn(new TypeError("Network unavailable"), new Response(bytes));
+    const read = createSkillLoader({ source, fetch: remote.fetch });
+    expect(await read(entry(bytes, path))).toEqual(bytes);
+    expect(remote.requests).toEqual([baseUrl + path, githubBase + path]);
+  });
+
+  test("disabling downloads while the CDN request is pending prevents the GitHub request", async () => {
+    let enabled = true;
+    let requests = 0;
+    const fetch = async () => {
+      requests++;
+      enabled = false;
+      return new Response(null, { status: 403 });
+    };
+    const read = createSkillLoader({ source, fetch: fetch as typeof globalThis.fetch, cdnEnabled: () => enabled });
+    await expect(read(entry(markdown))).rejects.toThrow("HTTP 403");
+    expect(requests).toBe(1);
   });
 
   test("each source revision reads its own local cache and CDN snapshot", async () => {
@@ -126,19 +167,33 @@ describe("skill file loader", () => {
     });
   }
 
-  test("HTTP and integrity failures leave the same file eligible for retry", async () => {
+  test("HTTP and integrity failures leave the same file eligible for retry from the CDN", async () => {
     const wrongBytes = markdown.slice();
     wrongBytes[0] ^= 1;
     const remote = cdn(
-      new Response(markdown, { status: 503 }),
+      new Response(null, { status: 503 }),
+      new Response(null, { status: 404 }),
       new Response(wrongBytes),
       new Response(markdown),
     );
-    const read = createSkillLoader({ source, fetch: remote.fetch, cdnEnabled: () => true });
-    await expect(read(valid)).rejects.toThrow();
-    await expect(read(valid)).rejects.toThrow();
+    const read = createSkillLoader({ source, fetch: remote.fetch });
+    await expect(read(valid)).rejects.toThrow("raw.githubusercontent.com failed (HTTP 404)");
+    await expect(read(valid)).rejects.toThrow("Digest mismatch");
     expect(await read(valid)).toEqual(markdown);
-    expect(remote.requests).toEqual(Array(3).fill(baseUrl + "blockbench-use/SKILL.md"));
+    const path = "blockbench-use/SKILL.md";
+    expect(remote.requests).toEqual([baseUrl + path, githubBase + path, baseUrl + path, baseUrl + path]);
+  });
+
+  test.each([
+    { bytes: markdown.slice(1), error: "Size mismatch" },
+    { bytes: new Uint8Array(markdown.length), error: "Digest mismatch" },
+    { bytes: new Uint8Array(markdown.length + 1), error: "exceeds the advertised size" },
+  ])("rejects GitHub bytes on $error without caching them", async ({ bytes, error }) => {
+    const remote = cdn(new Response(null, { status: 403 }), new Response(bytes), new Response(markdown));
+    const read = createSkillLoader({ source, fetch: remote.fetch });
+    await expect(read(valid)).rejects.toThrow(error);
+    expect(await read(valid)).toEqual(markdown);
+    expect(remote.requests).toHaveLength(3);
   });
 
   test("oversized downloads are rejected before caching", async () => {

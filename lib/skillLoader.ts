@@ -10,6 +10,8 @@ interface SkillLoaderOptions {
   fetch?: typeof globalThis.fetch;
 }
 
+class SkillSizeError extends Error {}
+
 /** Limit decompressed data to the size promised by the manifest, even on chunked responses. */
 async function download(url: string, size: number, request: typeof globalThis.fetch): Promise<Uint8Array> {
   const response = await request(url, {
@@ -17,7 +19,7 @@ async function download(url: string, size: number, request: typeof globalThis.fe
   });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
-    throw new Error(`Skill download failed (HTTP ${response.status}).`);
+    throw new Error(`Skill download from ${new URL(url).hostname} failed (HTTP ${response.status}).`);
   }
   const bytes = new Uint8Array(size);
   const reader = response.body.getReader();
@@ -26,8 +28,8 @@ async function download(url: string, size: number, request: typeof globalThis.fe
     const { done, value } = await reader.read();
     if (done) break;
     if (offset + value.byteLength > size) {
-      await reader.cancel();
-      throw new Error("Skill download exceeds the advertised size.");
+      await reader.cancel().catch(() => {});
+      throw new SkillSizeError("Skill download exceeds the advertised size.");
     }
     bytes.set(value, offset);
     offset += value.byteLength;
@@ -40,7 +42,8 @@ export function createSkillLoader(options: SkillLoaderOptions) {
   // The standalone skills are versioned independently from the plugin.
   const { source } = options;
   const cacheRoot = skillCacheRoot(source);
-  const baseUrl = `https://cdn.jsdelivr.net/gh/${source.repository}@${source.revision}/skills/`;
+  const cdnBase = `https://cdn.jsdelivr.net/gh/${source.repository}@${source.revision}/skills/`;
+  const githubBase = `https://raw.githubusercontent.com/${source.repository}/${source.revision}/skills/`;
   const cache = new Map<string, Promise<Uint8Array>>();
 
   async function load(file: SkillResourceEntry): Promise<Uint8Array> {
@@ -53,8 +56,15 @@ export function createSkillLoader(options: SkillLoaderOptions) {
     let bytes = await options.readLocal?.(file.digest.slice(7), cacheRoot);
     if (!bytes) {
       if (options.cdnEnabled?.() === false) throw new Error("Skill file unavailable locally and Skill CDN disabled.");
-      const url = baseUrl + segments.map(encodeURIComponent).join("/");
-      bytes = await download(url, file.size, options.fetch ?? globalThis.fetch);
+      const path = segments.map(encodeURIComponent).join("/");
+      const request = options.fetch ?? globalThis.fetch;
+      try {
+        bytes = await download(cdnBase + path, file.size, request);
+      } catch (error) {
+        // Retry delivery failures once. Never retry an integrity failure or bypass a settings change.
+        if (error instanceof SkillSizeError || options.cdnEnabled?.() === false) throw error;
+        bytes = await download(githubBase + path, file.size, request);
+      }
     }
     if (bytes.byteLength !== file.size) throw new Error(`Size mismatch for ${file.uri}.`);
     const hash = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));

@@ -282,7 +282,7 @@ Desktop and headless bundles contain only the [catalog](skills/catalog.json), wh
 
 All skills share the `skill://blockbench/` base. Resolve relative links against the current file URI. For a link to another skill's `SKILL.md`, call `skills/get` with the resolved URI before reading that skill's files.
 
-On `resources/read`, the server tries its local cache first. It requests missing files individually from jsDelivr at the pinned project commit, checks the size and SHA-256 digest, and retains verified bytes in memory. Turn off **Enable Skill CDN** in Blockbench to disable downloads. A missing or mismatched file fails its own read.
+On `resources/read`, the server tries its local cache first. It requests missing files individually from jsDelivr. If delivery fails, it tries the same file once from GitHub at the same pinned commit. The server checks the size and SHA-256 digest before returning a file or caching it in memory. A size or digest mismatch stops that read immediately. Turn off **Enable Skill CDN** in Blockbench to disable downloads from both hosts.
 
 For offline file reads, run `bun run skills:cache` once with Git installed. This fetches the pinned commit and verifies the complete catalog before populating `.skill-cache/<revision>/` at the package root. To use an existing checkout with matching content, add `--source ../blockbench-mcp-project`. Local desktop builds also need Blockbench read permission. Keep the cache beside the plugin file for standalone installations or in the repository root for a build in `dist/`.
 
