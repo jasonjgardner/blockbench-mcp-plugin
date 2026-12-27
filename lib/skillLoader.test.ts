@@ -98,16 +98,12 @@ describe("skill file loader", () => {
   });
 
   test("disabling downloads while the CDN request is pending prevents the GitHub request", async () => {
-    let enabled = true;
-    let requests = 0;
-    const fetch = async () => {
-      requests++;
-      enabled = false;
-      return new Response(null, { status: 403 });
-    };
-    const read = createSkillLoader({ source, fetch: fetch as typeof globalThis.fetch, cdnEnabled: () => enabled });
+    const remote = cdn(new Response(null, { status: 403 }));
+    const read = createSkillLoader({
+      source, fetch: remote.fetch, cdnEnabled: () => remote.requests.length === 0,
+    });
     await expect(read(entry(markdown))).rejects.toThrow("HTTP 403");
-    expect(requests).toBe(1);
+    expect(remote.requests).toEqual([baseUrl + "blockbench-use/SKILL.md"]);
   });
 
   test("each source revision reads its own local cache and CDN snapshot", async () => {
