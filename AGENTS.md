@@ -75,7 +75,7 @@ Parameter schemas are imported at build time by the doc generator, which runs ou
 Documentation is auto-generated from Zod schemas at build time:
 
 - **`build/docs-manifest.ts`**: Imports all `toolDocs` arrays from tool files plus shared legacy prompt schemas and inline resource specs. This is the single source of truth for what appears in the docs.
-- **`build/docs.ts`**: Reads the manifest, converts Zod schemas to JSON Schema via `zod-to-json-schema`, and outputs `docs/api.json` (machine-readable) and `docs/index.html` (Tailwind-styled page).
+- **`build/docs.ts`**: Reads the manifest, converts Zod schemas to JSON Schema via `z.toJSONSchema()`, and outputs `docs/api.json` (machine-readable) and `docs/index.html` (Tailwind-styled page).
 - **`lib/factories.ts`**: Defines `IToolSpec`, `IPromptSpec`, and `IResourceSpec` interfaces used by both tool files and the manifest.
 
 Legacy prompt schemas live in `lib/legacyPrompts.ts` so docs generation can import them without registering prompts. Resource specs stay inline in the manifest because `server/resources.ts` accesses Blockbench globals at module level.

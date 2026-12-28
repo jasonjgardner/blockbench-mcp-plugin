@@ -360,7 +360,7 @@ test("invalid timeline requests leave selection and model unchanged", async () =
   const selected = new TestAnimation().add().select();
   await expect(tools.call("animation_timeline", { animation_id: target.uuid, action: "set_length", length: 2 })).rejects.toThrow("Length must include the last keyframe at 4 seconds.");
   // Rejected by the schema's minimum FPS; the bundle's ZodError message is its JSON issue list.
-  await expect(tools.call("animation_timeline", { animation_id: target.uuid, action: "set_fps", fps: 1 })).rejects.toThrow(/"message": "Number must be greater than or equal to 10",\s*"path": \[\s*"fps"\s*\]/);
+  await expect(tools.call("animation_timeline", { animation_id: target.uuid, action: "set_fps", fps: 1 })).rejects.toThrow(/"code": "too_small",\s*"minimum": 10,\s*"inclusive": true,\s*"path": \[\s*"fps"\s*\]/);
   await expect(tools.call("animation_timeline", { animation_id: target.uuid, action: "loop" })).rejects.toThrow("loop_mode parameter required for loop action.");
   expect(TestAnimation.selected).toBe(selected);
   expect(undo.starts).toBe(0);

@@ -20,16 +20,8 @@ export const vector3Schema = z
 /**
  * Returns a *fresh* 3D vector schema instance on every call.
  *
- * Prefer this over sharing the module-level {@link vector3Schema} instance
- * across multiple fields of the same `z.object`. The MCP SDK converts input
- * schemas with `zod-to-json-schema` using `$refStrategy: "root"`, which
- * deduplicates repeated schema instances *by object identity*: the second
- * occurrence of a shared instance is emitted as a bare `{ "$ref": "#/…" }`
- * with no `type`/`items`/`description`. Clients that don't resolve local
- * `$ref`s (Claude Code among them) then see an untyped property and send it
- * as a string, which server-side validation rejects — making the tool
- * uncallable. Giving each field its own instance keeps the advertised schema
- * fully inlined and typed. See issue #44.
+ * The MCP schema publisher also inlines reused instances so clients that do
+ * not resolve local references see the vector length and item type (issue #44).
  *
  * @param description - Optional field description surfaced in the JSON schema.
  * @returns A new `z.array(z.number()).length(3)` schema.

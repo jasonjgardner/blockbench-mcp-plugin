@@ -7,7 +7,24 @@ import { applyOperations, operationSchema, stampAiUsage } from "./operations";
 
 const ops = (list: unknown[]) => operationSchema.array().parse(list);
 
+describe("cube face overrides", () => {
+  test("a single face can be specified on creation or update, and unknown faces are rejected", () => {
+    const cube = { op: "add_cube", name: "panel", from: [0, 0, 0], to: [1, 1, 1], faces: { north: { rotation: 90 } } };
+    const update = { op: "update_node", target: "panel", faces: { up: { texture: null } } };
+    const model = emptyModel("free", "", false, { width: 16, height: 16 });
+    const { doc } = applyOperations(model, ops([cube, update]));
+    expect(doc.elements[0]).toMatchObject({ faces: { north: { rotation: 90 }, up: { texture: null } } });
+    expect(operationSchema.safeParse({ ...update, faces: { top: {} } }).success).toBe(false);
+  });
+});
+
 describe("caller-supplied UUIDs", () => {
+  test("accepts Blockbench's hexadecimal GUIDs without requiring RFC version or variant bits", () => {
+    const group = { op: "add_group", name: "root", uuid: "01234567-89ab-cdef-0123-456789abcdef" } as const;
+    expect(operationSchema.parse(group)).toEqual({ ...group, origin: [0, 0, 0], rotation: [0, 0, 0] });
+    expect(operationSchema.safeParse({ ...group, uuid: "invalid" }).success).toBe(false);
+  });
+
   test("a UUID already in the model is refused", () => {
     const uuid = crypto.randomUUID();
     expect(() => applyOperations(creatureModel(), ops([

@@ -29,7 +29,8 @@ export interface IToolSpec {
   name: string;
   description: string;
   annotations?: IToolAnnotations;
-  parameters: z.ZodType;
+  /** Heterogeneous documentation lists erase the concrete schema. createTool infers it when supplied directly. */
+  parameters: z.ZodType<any>;
   status: StatusType;
   /** Native Blockbench condition, evaluated at runtime rather than during docs generation. */
   condition?: ToolCondition;
@@ -43,7 +44,7 @@ export interface IPromptSpec {
   name: string;
   description: string;
   title?: string;
-  argsSchema?: z.ZodObject<z.ZodRawShape>;
+  argsSchema?: z.ZodObject<Record<string, z.ZodType>>;
   status: StatusType;
 }
 
@@ -95,7 +96,7 @@ interface IToolDefinition {
   /** Raw fields used to build the plugin's tool test form. */
   inputSchema: Record<string, z.ZodType>;
   /** Complete schema used by the SDK to validate and parse incoming calls. */
-  parameterSchema: z.ZodType;
+  parameterSchema: z.ZodType<Record<string, unknown>>;
   outputSchema?: Record<string, z.ZodType> | z.ZodType;
   execute: (args: Record<string, unknown>, context?: IToolContext) => Promise<ToolResult>;
   annotations?: IToolAnnotations;
@@ -132,22 +133,11 @@ function notifyToolRegistryChanged(): void {
   document.dispatchEvent(new CustomEvent(TOOL_REGISTRY_CHANGED));
 }
 
-/**
- * Extracts the shape from a Zod schema, unwrapping ZodEffects if necessary.
- * Uses _def.typeName for reliable type checking across different Zod instances.
- */
+/** Read the input fields even when a plugin supplies a separate Zod 4 instance. */
 function extractShape(schema: z.ZodType): Record<string, z.ZodType> {
-  const def = schema._def as { typeName?: string; schema?: z.ZodType; shape?: () => Record<string, z.ZodType> };
-  
-  if (def.typeName === "ZodObject") {
-    return def.shape?.() ?? {};
-  }
-  
-  if (def.typeName === "ZodEffects" && def.schema) {
-    return extractShape(def.schema);
-  }
-  
-  return {};
+  const def = schema.def as { type: string; shape?: Record<string, z.ZodType>; in?: z.ZodType };
+  if (def.type === "pipe" && def.in) return extractShape(def.in);
+  return def.type === "object" ? def.shape ?? {} : {};
 }
 
 /**
@@ -156,7 +146,7 @@ function extractShape(schema: z.ZodType): Record<string, z.ZodType> {
  * @param tool - The tool configuration.
  * @param tool.description - The description of the tool.
  * @param tool.annotations - Annotations for the tool (title, hints).
- * @param tool.parameters - Zod schema for input parameters (supports ZodObject or ZodEffects from .refine()).
+ * @param tool.parameters - Zod schema for input parameters.
  * @param tool.execute - The async function to execute when the tool is called.
  * @param tool.condition - Native Blockbench availability condition, rechecked before every execution.
  * @param tool.plugin - Owning plugin id when another plugin contributes the tool.
@@ -165,7 +155,7 @@ function extractShape(schema: z.ZodType): Record<string, z.ZodType> {
  * @returns - The created tool metadata.
  * @throws - If a tool with the same name already exists.
  */
-export function createTool<T extends z.ZodType>(
+export function createTool<T extends z.ZodType<Record<string, unknown>>>(
   name: string,
   tool: {
     description: string;
@@ -197,7 +187,7 @@ export function createTool<T extends z.ZodType>(
       try {
         // Calls from MCP sessions stamp the project they write to (see lib/ai-disclosure);
         // the plugin panel's own test dialog passes no session and is not AI usage.
-        const run = () => tool.execute(args, context);
+        const run = () => tool.execute(args as z.output<T>, context);
         if (!context?.sessionId && !context?.clientName) return await run();
         return await trackToolWrites(context.clientName ?? resolveAgentName(context.sessionId), run);
       } finally {
@@ -588,7 +578,7 @@ const promptDefinitions: Record<string, IPromptDefinition> = {};
  * @returns - The created prompt metadata.
  * @throws - If a prompt with the same name already exists.
  */
-export function createPrompt<T extends z.ZodRawShape = Record<string, never>>(
+export function createPrompt<T extends Record<string, z.ZodType> = Record<string, never>>(
   name: string,
   prompt: {
     title?: string;

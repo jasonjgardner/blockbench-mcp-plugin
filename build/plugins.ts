@@ -89,17 +89,12 @@ export const textFileLoaderPlugin: BunPlugin = {
 export const blockbenchCompatPlugin: BunPlugin = {
   name: "blockbench-compat",
   setup(build) {
-    // Bun can install separate copies of Zod 4 under SDK core and server.
-    // Share only matching versions, leaving the plugin's Zod 3 schemas alone.
-    const sdkZod = new Map<string, string>();
-    build.onResolve({ filter: /^zod\/v4$/ }, async ({ importer, path, resolveDir }) => {
-      if (!/[\\/]@modelcontextprotocol[\\/]/.test(importer)) return;
-      const { version } = await Bun.file(Bun.resolveSync("zod/package.json", resolveDir)).json();
-      if (typeof version !== "string" || !version.startsWith("4.")) return;
-      const entry = sdkZod.get(version) ?? Bun.resolveSync(path, resolveDir);
-      sdkZod.set(version, entry);
-      return { path: entry };
-    });
+    // Exposing MCP.z keeps both Zod locale namespaces alive. Export only
+    // Zod's default English validator messages from their shared index.
+    build.onLoad({ filter: /[\\/]zod[\\/]v4[\\/]locales[\\/]index\.js$/ }, () => ({
+      contents: 'export { default as en } from "./en.js";',
+      loader: "js",
+    }));
 
     build.onResolve({ filter: /^process$/ }, (args) => {
       return { path: args.path, namespace: "blockbench-compat" };

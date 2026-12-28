@@ -1,79 +1,11 @@
 /// <reference types="blockbench-types" />
 import type { FormElementOptions, InputFormConfig } from "blockbench-types/generated/interface/form";
-import { z } from "zod";
+import type { z } from "zod";
+import { getZodTypeMeta } from "@/ui/schemaField";
 import { getAllPromptDefinitions } from "@/lib/factories";
 import { openPromptOverrideDialog } from "@/ui/promptOverrideDialog";
 
 type IFormElementOptions = FormElementOptions;
-
-/** Blockbench form input types this dialog maps Zod schemas onto. */
-type FormFieldType = "text" | "number" | "checkbox" | "select" | "textarea";
-
-/**
- * Extracts metadata from a Zod schema type for form generation
- */
-function getZodTypeMeta(zodType: z.ZodType): {
-  type: FormFieldType;
-  isOptional: boolean;
-  description?: string;
-  defaultValue?: unknown;
-  enumValues?: string[];
-} {
-  const def = zodType._def as Record<string, unknown>;
-  const typeName = def.typeName as string;
-
-  let isOptional = false;
-  let description = def.description as string | undefined;
-  let defaultValue: unknown = undefined;
-  let enumValues: string[] | undefined;
-
-  // Unwrap optional/nullable/default types
-  if (typeName === "ZodOptional" || typeName === "ZodNullable") {
-    isOptional = true;
-    const inner = def.innerType as z.ZodType;
-    const innerMeta = getZodTypeMeta(inner);
-    return { ...innerMeta, isOptional: true };
-  }
-
-  if (typeName === "ZodDefault") {
-    defaultValue = (def.defaultValue as () => unknown)?.();
-    const inner = def.innerType as z.ZodType;
-    const innerMeta = getZodTypeMeta(inner);
-    return { ...innerMeta, defaultValue, isOptional: true };
-  }
-
-  // Handle enum types
-  if (typeName === "ZodEnum") {
-    enumValues = def.values as string[];
-  }
-
-  // Map Zod types to form types
-  let type: FormFieldType = "text";
-  switch (typeName) {
-    case "ZodString":
-      type = "text";
-      break;
-    case "ZodNumber":
-      type = "number";
-      break;
-    case "ZodBoolean":
-      type = "checkbox";
-      break;
-    case "ZodEnum":
-      type = "select";
-      break;
-    default:
-      type = "text";
-  }
-
-  return {
-    type,
-    isOptional,
-    description,
-    defaultValue,
-    enumValues,
-  };
-}
 
 /**
  * Converts a Zod schema to Blockbench InputFormConfig

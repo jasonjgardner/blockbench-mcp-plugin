@@ -1,4 +1,3 @@
-import { zodToJsonSchema } from "zod-to-json-schema";
 import { z } from "zod";
 import { toolManifest, promptDocs, resourceDocs } from "./docs-manifest";
 import type { IToolSpec, IPromptSpec, IResourceSpec } from "@/lib/factories";
@@ -54,13 +53,12 @@ interface IDocOutput {
 
 function convertSchema(name: string, schema: z.ZodType): object {
   try {
-    // @ts-ignore Deep type instantiation
-    return zodToJsonSchema(schema, {
-      name,
-      $refStrategy: "none",
-      errorMessages: true,
-      markdownDescription: true,
+    const { $schema, ...definition } = z.toJSONSchema(schema, {
+      target: "draft-07",
+      io: "input",
+      unrepresentable: "any",
     });
+    return { $ref: "#/definitions/" + name, definitions: { [name]: definition }, $schema };
   } catch (err) {
     console.warn(`Warning: Failed to convert schema for "${name}":`, err);
     return { type: "object", description: "Schema conversion failed" };

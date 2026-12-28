@@ -103,6 +103,7 @@ Pass `--no-web-links` to leave these out of write results, or `--web-app-url` to
 
 ## Limits
 
+- Tool arguments can contain up to 100,000 array items in total, including nested arrays. This limit applies to each call and leaves model files on disk unrestricted by this count.
 - Blockbench does not reload a file that changed on disk. Reopen it after headless edits, and do not edit the same file in both at once.
 - Element types other than cubes, meshes, groups and locators are kept intact but cannot be edited. Particles cannot be rendered headlessly; open the model in Blockbench to preview them.
 - The animation checks sample numeric keyframes only. Bezier curves are sampled as straight lines, and channels with Molang expressions are skipped. Both are listed in the result.

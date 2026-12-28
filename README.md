@@ -20,7 +20,7 @@ Open the desktop version of Blockbench, go to File > Plugins and click the "Load
 
 ## Model Context Protocol Servers
 
-This repository contains two MCP server options.
+Both MCP servers accept up to 100,000 array items per tool call, counted across all arguments and nested arrays. Split larger edits into batches.
 
 ### Headless `.bbmodel` (stdio)
 

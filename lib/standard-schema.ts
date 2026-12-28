@@ -1,98 +1,72 @@
 import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-const schemaMaps = new Set(["properties", "patternProperties", "definitions", "$defs", "dependentSchemas"]);
-const schemaValues = new Set([
-  "items", "additionalItems", "additionalProperties", "allOf", "anyOf", "oneOf",
-  "not", "if", "then", "else", "contains", "propertyNames", "prefixItems",
-  "unevaluatedItems", "unevaluatedProperties", "contentSchema",
-]);
-
-/**
- * Produces the constrained JSON Schema subset accepted by GitHub Copilot.
- * Runtime tool calls continue through the full Zod parser, so tuple constraints
- * and unconstrained value types remain enforced by the server.
- */
-function normalizePublishedSchema(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(normalizePublishedSchema);
-  if (!isRecord(value)) return value;
-
-  const normalized = Object.fromEntries(Object.entries(value).map(([key, child]) => {
-    if ((schemaMaps.has(key) || key === "dependencies") && isRecord(child)) {
-      return [key, Object.fromEntries(Object.entries(child).map(([name, schema]) => [
-        name,
-        key === "dependencies" && Array.isArray(schema) ? schema : normalizePublishedSchema(schema),
-      ]))];
-    }
-    return [key, schemaValues.has(key) ? normalizePublishedSchema(child) : child];
-  }));
-  const ref = normalized.$ref;
-  const { additionalItems, definitions, ...unmappedSchema } = normalized;
-  const schema: Record<string, unknown> = {
-    ...unmappedSchema,
-    ...(typeof ref === "string" && ref.startsWith("#/definitions/") && {
-      $ref: ref.replace("#/definitions/", "#/$defs/"),
-    }),
-  };
-  const migratedDefinitions = isRecord(definitions) ? { $defs: definitions } : {};
-  const items = schema.items;
-  if (Array.isArray(items)) {
-    const { items: _items, ...tupleSchema } = schema;
-    if (items.length === 0) {
-      return {
-        ...tupleSchema,
-        ...migratedDefinitions,
-        ...(additionalItems !== undefined && { items: additionalItems }),
-      };
-    }
-    return {
-      ...tupleSchema,
-      prefixItems: items,
-      ...migratedDefinitions,
-      ...(additionalItems !== undefined && { items: additionalItems }),
-    };
-  }
-  if (isRecord(schema.additionalProperties) && Object.keys(schema.additionalProperties).length === 0) {
-    return {
-      ...schema,
-      ...migratedDefinitions,
-      additionalProperties: true,
-    };
-  }
-  return {
-    ...schema,
-    ...migratedDefinitions,
-  };
-}
-
+/** Publish inlined input fields in the JSON Schema subset supported by Copilot. */
 export function publishedInputSchema(schema: z.ZodType): Record<string, unknown> & { type: "object" } {
-  // @ts-ignore zod-to-json-schema's recursive generic type is too deep for the full tool catalog.
-  const jsonSchema = zodToJsonSchema(schema, {
-    $refStrategy: "none",
-    pipeStrategy: "input",
-    strictUnions: true,
-    target: "jsonSchema7",
+  const json = z.toJSONSchema(schema, {
+    target: "draft-2020-12",
+    io: "input",
+    reused: "inline",
+    unrepresentable: "any",
+    override({ jsonSchema }) {
+      const additional = jsonSchema.additionalProperties;
+      if (additional && typeof additional === "object" && Object.keys(additional).length === 0) {
+        jsonSchema.additionalProperties = true;
+      }
+      // Draft 2020-12 requires a nonempty prefixItems array, even for an empty tuple.
+      if (Array.isArray(jsonSchema.prefixItems) && jsonSchema.prefixItems.length === 0) {
+        delete jsonSchema.prefixItems;
+        jsonSchema.minItems = 0;
+      }
+    },
   });
-  return {
-    ...normalizePublishedSchema(jsonSchema) as Record<string, unknown>,
-    type: "object",
-    $schema: "https://json-schema.org/draft/2020-12/schema",
-  };
+  return { ...json, type: "object" };
 }
 
-/** Keep the public Zod 3 plugin API while supplying SDK v2's Standard JSON Schema contract. */
-export function standardSchema<T extends z.ZodTypeAny>(schema: T, publishInput = false): StandardSchemaWithJSON<z.input<T>, z.output<T>> {
-  // @ts-ignore zod-to-json-schema's recursive generic exceeds TypeScript's depth for the tool catalog.
-  const jsonSchema = (): Record<string, unknown> => zodToJsonSchema(schema, { $refStrategy: "none", target: "jsonSchema7" });
+// An HTTP byte limit still admits millions of small array elements. Bound the
+// work before parsing, including nested arrays and third-party tool schemas
+// that have no .max(). This limit applies only to incoming MCP arguments.
+const MAX_ARRAY_ITEMS = 100_000;
+
+function exceedsArrayBudget(input: unknown): boolean {
+  const pending: unknown[] = [input];
+  let remaining = MAX_ARRAY_ITEMS;
+  while (pending.length) {
+    const value = pending.pop();
+    if (!value || typeof value !== "object") continue;
+    if (Array.isArray(value)) {
+      remaining -= value.length;
+      if (remaining < 0) return true;
+      for (const item of value) {
+        if (item && typeof item === "object") pending.push(item);
+      }
+    } else {
+      for (const key of Object.keys(value)) {
+        const item = (value as Record<string, unknown>)[key];
+        if (item && typeof item === "object") pending.push(item);
+      }
+    }
+  }
+  return false;
+}
+
+/** Validate once, including async transforms, and publish the SDK's input schema. */
+export function standardSchema<T extends z.ZodType>(schema: T, publishInput = false): StandardSchemaWithJSON<z.input<T>, z.output<T>> {
+  const standard = schema["~standard"];
   return {
     "~standard": {
-      ...schema["~standard"],
-      jsonSchema: { input: publishInput ? () => publishedInputSchema(schema) : jsonSchema, output: jsonSchema },
+      ...standard,
+      async validate(input) {
+        if (exceedsArrayBudget(input)) {
+          return { issues: [{ message: `MCP arguments exceed ${MAX_ARRAY_ITEMS.toLocaleString("en-US")} total array items. Split the request into smaller batches.` }] };
+        }
+        const result = await schema.safeParseAsync(input);
+        return result.success ? { value: result.data } : { issues: result.error.issues };
+      },
+      jsonSchema: {
+        ...standard.jsonSchema,
+        input: publishInput ? () => publishedInputSchema(schema) : standard.jsonSchema.input,
+      },
     },
   };
 }

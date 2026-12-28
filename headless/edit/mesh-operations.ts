@@ -51,7 +51,7 @@ export const addMeshOp = z.object({
   faces: z.array(meshFaceInputSchema).min(1),
   texture: meshTextureRef.optional().describe("Texture for every face that does not name one."),
   color: colorIndex,
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
 });
 
 /** Adds a primitive exactly like Blockbench's Add Mesh dialog. */
@@ -72,7 +72,7 @@ export const addMeshPrimitiveOp = z.object({
   edge_size: z.number().min(0).default(PRIMITIVE_DEFAULTS.edge_size).describe("beveled_cuboid bevel. Default 2."),
   texture: meshTextureRef.optional().describe("Texture for every face."),
   color: colorIndex,
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
 });
 
 /** Applies an ordered list of geometry actions to one mesh, atomically. */

@@ -33,7 +33,7 @@ describe("capture registry", () => {
     expect([...fixture.definitions.keys()]).toEqual([SAMPLE_TOOL_NAME]);
     expect(await fixture.call(SAMPLE_TOOL_NAME, {})).toBe("echo:hello");
     expect(await callTool(fixture.definitions, SAMPLE_TOOL_NAME, { text: "mark" })).toBe("echo:mark");
-    await expect(fixture.call(SAMPLE_TOOL_NAME, { text: "" })).rejects.toThrow("at least 1 character");
+    await expect(fixture.call(SAMPLE_TOOL_NAME, { text: "" })).rejects.toThrow("expected string to have >=1 characters");
     expect(Object.hasOwn(getAllToolDefinitions(), SAMPLE_TOOL_NAME)).toBe(false);
   }, BUNDLE_TIMEOUT_MS);
 
