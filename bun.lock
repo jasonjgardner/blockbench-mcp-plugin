@@ -14,6 +14,7 @@
       "devDependencies": {
         "@types/bun": "^1.3.8",
         "blockbench-types": "5.2.0-beta.2",
+        "prop-for-that": "0.7.4",
         "replicate": "^1.4.0",
         "tinycolor2": "^1.6.0",
         "typescript": "^5.9.3",
@@ -142,6 +143,8 @@
     "process": ["process@0.11.10", "", {}, "sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A=="],
 
     "progress": ["progress@2.0.3", "", {}, "sha512-7PiHtLll5LdnKIMw100I+8xJXR5gW2QwWYkT6iJva0bXitZKa/XMrSbdmg3r2Xnaidz9Qumd0VPaMrZlF9V9sA=="],
+
+    "prop-for-that": ["prop-for-that@0.7.4", "", {}, "sha512-8CR7w/YjYmMyhRbb8ylaXugq07swZ/t/X4f4nhVUB7gc157MccMgVdJKgDDe43JeJNjcYO0yurwUYq9iL8zfpQ=="],
 
     "readable-stream": ["readable-stream@4.7.0", "", { "dependencies": { "abort-controller": "^3.0.0", "buffer": "^6.0.3", "events": "^3.3.0", "process": "^0.11.10", "string_decoder": "^1.3.0" } }, "sha512-oIGGmcpTLwPga8Bn6/Z75SVaH1z5dUut2ibSyAMVhmUggWpmDn2dapB0n7f8nwaSiRtepAsfJyfXIO5DCVAODg=="],
 

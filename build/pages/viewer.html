@@ -1,0 +1,11 @@
+<div class="viewer">
+  <img loading="lazy" src="./media/m35-still.webp" alt="Orange M-35 camera with a black ribbed lens and two knurled dials" hidden>
+  <canvas tabindex="0" aria-label="M–35 camera. Drag or use arrow keys to rotate. Use plus and minus to zoom, Home to reset." hidden></canvas>
+  <div class="camera-controls" hidden>
+    {{rotate}}
+    <button data-zoom="0.8333" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+    <button data-zoom="1.2" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+    <button data-reset aria-label="Reset camera"><svg class="icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
+  </div>
+  <p class="fallback" role="status" hidden>3D preview unavailable. Open the sample in Blockbench to inspect it.</p>
+</div>

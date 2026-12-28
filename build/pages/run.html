@@ -1,0 +1,18 @@
+<section class="run" aria-label="Run {{letter}}">
+  <div class="run-heading">
+    <label for="name-{{letter}}">Run {{letter}}</label>
+    <input id="name-{{letter}}" aria-label="AI model for run {{letter}}" aria-describedby="agents-{{letter}}" placeholder="AI model name" maxlength="256" autocomplete="off" hidden>
+  </div>
+  <p class="run-agents" id="agents-{{letter}}" hidden></p>
+  <div class="preview">
+    <canvas tabindex="0" aria-label="Run {{letter}}. Use the arrow keys to rotate both models or plus and minus to zoom." hidden></canvas>
+    <button class="open-model" aria-label="Open .bbmodel for run {{letter}}">Open .bbmodel</button>
+    <input type="file" accept=".bbmodel" aria-label="Open run {{letter}}" hidden>
+  </div>
+  <div class="run-actions">
+    <span class="run-info" role="status"></span>
+    <button class="replace-model" aria-label="Replace run {{letter}}" hidden>Replace</button>
+    <button class="remove-model" aria-label="Remove run {{letter}}" hidden>Remove</button>
+  </div>
+  <p class="run-error" role="alert"></p>
+</section>

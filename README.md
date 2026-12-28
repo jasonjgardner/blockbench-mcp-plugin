@@ -1,5 +1,7 @@
 # Blockbench MCP
 
+[Showcase and setup](https://jasonjgardner.github.io/blockbench-mcp-plugin/) · [Tool reference](https://jasonjgardner.github.io/blockbench-mcp-plugin/tools.html) · [API JSON](https://jasonjgardner.github.io/blockbench-mcp-plugin/api.json)
+
 <img width="2554" height="1390" alt="Blockbench MCP Plugin screenshot" src="https://github.com/user-attachments/assets/fc897c9c-e4be-403d-803b-e981047a4575" style="aspect-ratio:2554/1390;width:100%;height:auto;" />
 
 <details>

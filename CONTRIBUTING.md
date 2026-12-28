@@ -14,6 +14,8 @@ bun install                # install deps
 bun run dev                # build once with sourcemaps
 bun run dev:watch          # rebuild on change (watch mode)
 bun run build              # minified production build to dist/mcp.js
+bun run docs:build         # generate the GitHub Pages site and docs/api.json
+bun run docs:serve         # preview the built site at the printed URL (default port 4173)
 ```
 
 For MCP Inspector (optional):
@@ -37,6 +39,30 @@ Local testing in Blockbench: File → Plugins → Load Plugin from File → sele
 - `lib/`: Shared utilities, factories (`createTool`, `createResource`, `createPrompt`), and Zod schemas.
 - `macros/`: Build-time macros for plugin assets.
 - `dist/`: Build outputs (`mcp.js`, maps, copied assets).
+
+## GitHub Pages
+
+Edit the HTML, CSS, and TypeScript in `build/pages/`. Bun bundles the landing page, comparison page and tool reference into `docs/`. The reference and API JSON share the schemas in `build/docs-manifest.ts`. Keep site links relative so they also work under release and pull request URLs.
+
+`build/pages/metadata.ts` generates the canonical links, social cards, structured data and root sitemap. Keep the 1200 × 630 share card in `docs/media/social.png` and the 180 × 180 home screen icon in `docs/media/apple-touch-icon.png`. Update the image description when replacing the card. The deploy workflow passes `PAGES_DEPLOY_PATH` so PR previews can use their own card URLs and request `noindex`.
+
+Check all three pages with Tab and Shift+Tab, 200% text size and reduced motion. On iPhone, check portrait and landscape with Safari's toolbar expanded and collapsed. Confirm the navigation, film controls and comparison controls clear the safe areas. Test the Rotate controls without dragging and verify a direct tool link lands below the search bar.
+
+The M-35 showcase lives in `docs/media/`. The MP4 and WebP poster use an 8:5 frame with the title area on the left. To replace the film, update the video, poster, play link, duration and accessible description in `build/pages/index.html`. The browser loads `camera.json` on demand to replay the Body, Lens and Controls groups in order. Keep its part names in sync with the downloadable `camera.bbmodel`. The viewer and film add surface finishes and lettering to the editable geometry.
+
+Run `bun run docs` to rebuild and preview the site. Scroll through Demo, Agent build, and 3D viewer in both directions. Check that the chapter buttons follow the viewport and jump to the matching section. Test reduced motion, video playback, model rotation, and both installation guides. Search for `get_capabilities` in the reference, then check that `/#tool-get_capabilities` still opens that tool on a narrow screen.
+
+### Gallery and AI comparisons
+
+The gallery follows the order in `build/pages/examples.ts`. Keep the M-35 first for the build replay. Each example needs matching `<id>.json` geometry, a `<id>.bbmodel` download and a `<id>-still.webp` fallback in `docs/media/`. The camera uses the existing `m35-still.webp`. Assign the `paint` material to parts that respond to the four finish swatches. Downloads keep the original materials.
+
+Open `compare.html?example=radio` to link directly to a comparison brief. The optional `finish` parameter preserves the gallery color on the return trip. The comparison page keeps each example’s files and labels separate in memory. Shared links never include local files or labels.
+
+Set `comparison.prompt` to enable **Compare AI outputs** for an example. Omit `comparison` to hide that action. Give the prompt to two independent sessions with the same MCP tools and settings. Keep **Disclose AI Usage** on and open each uncompressed `.bbmodel` in its own slot. Reloading clears the local files. It shows static cubes and meshes with embedded PNGs, fits each model independently and links rotation and zoom. External textures appear gray.
+
+Local and published runs require the top-level boolean `ai_used: true`. The viewer reads the comma-separated MCP client names in `ai_agents` and shows “Unknown MCP client” when no usable names are present. The client may omit the model or version. Editing a label keeps the original attribution visible and leaves the file unchanged.
+
+To include an approved pair in the published site, keep the exact prompt used for those runs, put the two files in `docs/media/` and add `runs: [{ file: "run-a.bbmodel" }, { file: "run-b.bbmodel" }]` inside that example's `comparison`. Each run can include an optional `label` for the specific model and version. Run `bun test build/pages` and `bun run docs:build`. Check the prompt, labels, downloads and paired controls before publishing.
 
 ## Adding Tools
 Use `createTool()` from `lib/factories.ts`. Tools are organized by domain in `server/tools/` (e.g., `animation.ts`, `paint.ts`, `mesh.ts`). Each domain file exports a registration function that is called from `server/tools.ts`.

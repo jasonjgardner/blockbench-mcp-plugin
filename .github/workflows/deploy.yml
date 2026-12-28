@@ -101,6 +101,8 @@ jobs:
         run: bun run build
 
       - name: Build docs
+        env:
+          PAGES_DEPLOY_PATH: ${{ steps.context.outputs.deploy_path }}
         run: bun run docs:build
 
       - name: Stage deployment files
@@ -110,9 +112,9 @@ jobs:
           for f in dist/about.md dist/icon.svg dist/blockbench-mcp-api.d.ts; do
             [ -f "$f" ] && cp "$f" staging/plugin/
           done
-          for f in docs/api.json docs/index.html docs/style.css; do
-            [ -f "$f" ] && cp "$f" staging/docs/
-          done
+          cp docs/{index,compare,tools}.{html,css,js} docs/api.json llms-install.md staging/docs/
+          cp docs/sitemap.xml staging/
+          cp -R docs/media staging/docs/
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -170,16 +172,17 @@ jobs:
           mkdir -p "${DEPLOY_PATH}"
           copy_if_exists "${DEPLOY_PATH}/" staging/plugin/mcp.js staging/plugin/about.md staging/plugin/icon.svg staging/plugin/blockbench-mcp-api.d.ts
 
-          # Release: also copy docs to target path + update root with everything
+          # Relative links keep the bundled site usable under every build prefix.
+          cp -R staging/docs/. "${DEPLOY_PATH}/"
+
+          # Only a release replaces the stable plugin at the root.
           if [[ "${DEPLOY_TYPE}" == "release" ]]; then
-            copy_if_exists "${DEPLOY_PATH}/" staging/docs/api.json staging/docs/index.html staging/docs/style.css
             copy_if_exists ./ staging/plugin/mcp.js staging/plugin/about.md staging/plugin/icon.svg staging/plugin/blockbench-mcp-api.d.ts
-            copy_if_exists ./ staging/docs/api.json staging/docs/index.html staging/docs/style.css
           fi
 
-          # Nightly: update root docs only
-          if [[ "${DEPLOY_TYPE}" == "nightly" ]]; then
-            copy_if_exists ./ staging/docs/api.json staging/docs/index.html staging/docs/style.css
+          if [[ "${DEPLOY_TYPE}" != "pr" ]]; then
+            cp -R staging/docs/. ./
+            cp staging/sitemap.xml ./
           fi
 
           # Clean up staging
@@ -218,6 +221,8 @@ jobs:
               '## Preview Deployment',
               '',
               'Your changes have been deployed for preview:',
+              '',
+              `[Preview the site](${baseUrl}/${deployPath}/) · [Compare AI outputs](${baseUrl}/${deployPath}/compare.html) · [Tool docs](${baseUrl}/${deployPath}/tools.html)`,
               '',
               `**Plugin URL:** \`${baseUrl}/${deployPath}/mcp.js\``,
               '',
