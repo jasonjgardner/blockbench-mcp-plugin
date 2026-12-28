@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { join } from "node:path";
-import { Client } from "@modelcontextprotocol/client";
+import { Client, ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/client";
 import { desktopSuites, repositoryRoot } from "@/build/release-evidence";
 import {
   DEFAULT_ENDPOINT, ENDPOINT_ENV_VAR, LiveSession, MAX_EXPORT_CONTENT_LENGTH, resolveEndpoint, runThenClose, suiteArtifactPath, suiteResultPath,
@@ -70,6 +70,44 @@ describe("check recording", () => {
     expect(session.checks).toEqual(["tool structured and text content agree", "other"]);
     expect(log).toHaveBeenCalledTimes(2);
     log.mockRestore();
+  });
+});
+
+describe("disabled tool checks", () => {
+  const request = { name: "knife_tool", arguments: {} };
+  const disabled = new ProtocolError(ProtocolErrorCode.InvalidParams, "Tool knife_tool disabled");
+
+  test("records only an explicit disabled-tool rejection and keeps ordinary invalid calls strict", async () => {
+    const session = offlineSession();
+    spyOn(session.client, "callTool").mockRejectedValue(disabled);
+    await session.expectDisabled(request);
+    expect(session.checks).toEqual(["knife_tool is disabled and rejects direct calls"]);
+    await expect(session.expectRejected([request], "invalid input")).rejects.toBe(disabled);
+  });
+
+  test("propagates unrelated protocol and transport failures unchanged", async () => {
+    const session = offlineSession();
+    const call = spyOn(session.client, "callTool");
+    for (const error of [
+      new ProtocolError(ProtocolErrorCode.InvalidParams, "Tool other disabled"),
+      new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid arguments"),
+      new ProtocolError(ProtocolErrorCode.InternalError, "Tool knife_tool disabled"),
+      new Error("Connection closed"),
+    ]) {
+      call.mockRejectedValueOnce(error);
+      await expect(session.expectDisabled(request)).rejects.toBe(error);
+    }
+    expect(session.checks).toEqual([]);
+  });
+
+  test("rejects both successful execution and tool-level errors", async () => {
+    const session = offlineSession();
+    const call = spyOn(session.client, "callTool");
+    for (const isError of [false, true]) {
+      call.mockResolvedValueOnce({ content: [], isError });
+      await expect(session.expectDisabled(request)).rejects.toThrow("before execution");
+    }
+    expect(session.checks).toEqual([]);
   });
 });
 

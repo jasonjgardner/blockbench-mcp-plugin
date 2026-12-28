@@ -186,9 +186,12 @@ async function mutationState(session: LiveSession, mesh: string): Promise<string
 
 async function invalidRequestScenario(session: LiveSession, { mesh }: IActionFixture): Promise<void> {
   const beforeErrors = await mutationState(session, mesh);
+  await session.expectDisabled({
+    name: "knife_tool",
+    arguments: { mesh_id: mesh, points: [{ position: [0, 0, 0] }, { position: [1, 0, 0] }] },
+  });
   await session.expectRejected([
     { name: "extrude_mesh", arguments: { mesh_id: mesh, mode: "edges", distance: 1 } },
-    { name: "knife_tool", arguments: { mesh_id: mesh, points: [{ position: [0, 0, 0] }, { position: [1, 0, 0] }] } },
     { name: "subdivide_mesh", arguments: { mesh_id: mesh, cuts: 1.5 } },
     { name: "auto_uv_mesh", arguments: { mesh_id: mesh, faces: ["__missing__"], mode: "unwrap" } },
     { name: "trigger_action", arguments: { action: "__missing__" } },
