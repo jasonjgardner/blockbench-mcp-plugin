@@ -31,11 +31,11 @@ Local testing in Blockbench: File → Plugins → Load Plugin from File → sele
   - `tools.ts`: Tool module aggregator importing domain-specific tools.
   - `tools/`: Tool implementations by domain (animation, camera, cubes, element, import, mesh, paint, project, texture, ui, uv).
   - `resources.ts`: MCP resource definitions.
-  - `prompts.ts`: MCP prompts with argument schemas.
+  - `prompts.ts`: Compatibility registration for deprecated prompts.
   - `net.ts`: HTTP server and transport handling.
 - `ui/`: Panel, settings, and status bar UI.
 - `lib/`: Shared utilities, factories (`createTool`, `createResource`, `createPrompt`), and Zod schemas.
-- `macros/`: Build-time macros (e.g., prompt embedding).
+- `macros/`: Build-time macros for plugin assets.
 - `dist/`: Build outputs (`mcp.js`, maps, copied assets).
 
 ## Adding Tools
@@ -86,25 +86,11 @@ createResource("example", {
 ```
 See existing `projects`, `nodes`, and `textures` examples in `server/resources.ts`.
 
-## Adding Prompts
-Use `createPrompt()` from `lib/factories.ts` in `server/prompts.ts`:
-```ts
-import { z } from "zod";
-import { createPrompt } from "@/lib/factories";
+## Adding agent skills
 
-createPrompt("example_prompt", {
-  description: "Description of the prompt",
-  argsSchema: z.object({
-    option: z.enum(["a", "b"]).optional(),
-  }),
-  async generate({ option }) {
-    return {
-      messages: [{ role: "user", content: { type: "text", text: `Selected: ${option}` } }],
-    };
-  },
-});
-```
-See `server/prompts.ts` for examples using the `readPrompt` macro to embed prompt text files.
+Contribute workflow instructions and supporting files to the [Blockbench MCP project](https://github.com/jasonjgardner/blockbench-mcp-project/tree/main/skills). Each skill has a `SKILL.md` entry point. Use the skill catalog to advertise it to clients.
+
+The legacy prompt names and arguments in `lib/legacyPrompts.ts` support older desktop clients. Keep the archived `prompts/` Markdown out of the build.
 
 ## Style & Commits
 - TypeScript strict mode; ESNext modules; use the `@/*` path alias.
@@ -123,7 +109,7 @@ See `server/prompts.ts` for examples using the `readPrompt` macro to embed promp
 - Server: Open the MCP panel; ensure server shows connected when a client attaches.
 - Tools: Verify new tool appears with a readable title. Using MCP Inspector, call the tool with a small sample payload; confirm no errors and expected side effects (and Undo works when applicable).
 - Resources: In Inspector, resolve a sample URI (e.g., `nodes://<id>` or `textures://<name>`); confirm autocompletion and returned data.
-- Prompts: Load the prompt; check argument autocompletion and that `load` returns content without errors.
+- Skills: Find `blockbench-use` in `resources/list`, read its advertised URI, and confirm that `model_creation_strategy` points to it.
 - UI: Sanity check layout in light/dark themes; verify tool status badges and descriptions render and truncate gracefully.
 
 ## Required Desktop Checks Before Releases
@@ -139,6 +125,6 @@ Tag deployments require a passing local desktop record in `releases/desktop-smok
 
 The command checks the loaded plugin's source build ID, production build mode and desktop environment, runs Bun regression tests and the animation, action, PBR, MCP identity, and read-only inspection suites, then writes the record. Animation checks exercise real rig rotation, playback, keyframe data, and undo/redo. The live suites create separate temporary projects and leave the MCP identity project open. Save other work before testing. A failed repeat replaces the prior passing record with a failed result.
 
-The tag workflow runs regression tests and rejects missing, failed, incomplete, or stale desktop evidence before deployment. Changes to runtime source, assets, dependencies, build scripts, tests, or the deployment workflow require a rebuild, reload, and fresh run. The fingerprint normalizes checkout line endings; it excludes generated docs, the timestamped prompt manifest, and the receipt itself. Prompt sources and the manifest generator remain covered.
+The tag workflow runs regression tests and rejects missing, failed, incomplete, or stale desktop evidence before deployment. Changes to runtime source, assets, dependencies, build scripts, tests, or the deployment workflow require a rebuild, reload, and fresh run. The fingerprint normalizes checkout line endings; it excludes generated docs, archived prompt Markdown, and the receipt itself.
 
 The record includes the tested local bundle hash, Bun version, Blockbench version/platform, timestamps, and individual assertions. CI verifies the source fingerprint and version tag; it rebuilds the release and does not require a byte-identical bundle across platforms. This is a reviewable maintainer test record, not a signed desktop attestation. Generated models, screenshots, and raw logs remain ignored under `artifacts/`; the small release record is tracked in Git.

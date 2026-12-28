@@ -40,10 +40,7 @@ export const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
 const ROOT_SOURCE_FILES = ["index.ts", "types.d.ts", "tsconfig.json", "package.json", "bun.lock", "icon.svg", "about.md", ".github/workflows/deploy.yml", "skills/catalog.json"];
 
 /** Directories whose every file is part of the source fingerprint. */
-const SOURCE_DIRECTORY_GLOB = "{server,lib,ui,macros,prompts,build,tests,lang}/**/*";
-
-/** Generated on every prompt build with a timestamp, so it must not affect the fingerprint. */
-const GENERATED_PROMPT_MANIFEST = "prompts/manifest.json";
+const SOURCE_DIRECTORY_GLOB = "{server,lib,ui,macros,build,tests,lang}/**/*";
 
 /** Shared encoder: byte lengths prefix each hashed field. */
 const textEncoder = new TextEncoder();
@@ -117,16 +114,14 @@ export function hashSourceEntries(entries: ReadonlyArray<ISourceEntry>): string 
 
 /**
  * Fingerprint runtime source, assets, dependencies, build scripts, tests and release
- * workflow. Generated docs, desktop receipts and timestamped prompt manifests are
- * excluded; prompt Markdown and its generator remain covered.
+ * workflow. Generated docs and desktop receipts are excluded.
  *
  * @param root - Repository checkout to fingerprint; defaults to this repository.
  * @returns Lowercase hexadecimal SHA-256 build ID.
  * @throws When a required root file (e.g. `bun.lock`) or a scanned file cannot be read.
  */
 export async function sourceBuildId(root = repositoryRoot): Promise<string> {
-  const scanned = await Array.fromAsync(new Bun.Glob(SOURCE_DIRECTORY_GLOB).scan({ cwd: root, onlyFiles: true }));
-  const sourceFiles = scanned.filter(path => path.replaceAll("\\", "/") !== GENERATED_PROMPT_MANIFEST);
+  const sourceFiles = await Array.fromAsync(new Bun.Glob(SOURCE_DIRECTORY_GLOB).scan({ cwd: root, onlyFiles: true }));
   const paths = [...new Set([...ROOT_SOURCE_FILES, ...sourceFiles])];
   return hashSourceEntries(await Promise.all(paths.map(async path => ({ path, content: await Bun.file(join(root, path)).text() }))));
 }

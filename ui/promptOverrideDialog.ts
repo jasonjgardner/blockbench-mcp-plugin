@@ -1,12 +1,12 @@
 /// <reference types="blockbench-types" />
 import { VERSION } from "@/lib/constants";
 import { getAllPromptDefinitions } from "@/lib/factories";
+import { getPromptContent } from "@/lib/legacyPrompts";
 import {
-  getPromptContent,
   setPromptOverride,
   clearPromptOverride,
   hasPromptOverride,
-} from "@/lib/promptLoader";
+} from "@/lib/promptOverrides";
 
 /** Custom event name dispatched when prompt overrides change. */
 export const PROMPT_OVERRIDE_CHANGED = "mcp:prompt-override-changed";

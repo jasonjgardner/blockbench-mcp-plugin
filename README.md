@@ -256,6 +256,20 @@ See the [OpenCode MCP configuration reference](https://opencode.ai/docs/mcp-serv
 
 
 
+## Migrating from built-in prompts to agent skills
+
+Find [Blockbench agent skills](https://github.com/jasonjgardner/blockbench-mcp-project/tree/main/skills) through the MCP Skills extension. Clients without the extension can call `resources/list`, then use `resources/read` with the advertised `skill://` URI. Start with `blockbench-use`.
+
+The built-in desktop prompts are deprecated. Existing calls still accept their original arguments and return directions to the relevant skills. Saved custom prompt text takes precedence. The old [Markdown guides](prompts/) stay available for reference outside the plugin.
+
+| Legacy prompt | Agent skills |
+| --- | --- |
+| `model_creation_strategy` | `blockbench-use`, `blockbench-modeling` |
+| `blockbench_native_apis` | `blockbench-plugins` |
+| `blockbench_code_eval_safety` | `blockbench-mcp-overview`, `blockbench-plugins` |
+| `hytale_model_creation`, `hytale_attachments` | `blockbench-hytale` |
+| `hytale_animation_workflow` | `blockbench-hytale`, `blockbench-animation` |
+
 ## Usage
 
 [See sample project](https://github.com/jasonjgardner/blockbench-mcp-project) for prompt examples.
@@ -294,7 +308,7 @@ Other Blockbench plugins can register their own MCP tools through a global `MCP_
 
 ## Plugin Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed instructions on setting up the development environment and how to add new tools, resources, and prompts.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed instructions on setting up the development environment and how to add tools, resources, and agent skills.
 
 ## Security
 
