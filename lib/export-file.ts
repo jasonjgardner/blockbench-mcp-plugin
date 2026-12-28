@@ -1,8 +1,8 @@
 import { displayPath, isAbsoluteLocalPath } from "@/lib/local-files";
 
 /**
- * Writing export results to a caller-given path, shared by `export_model` and
- * the GeckoLib export tools.
+ * Writing export results to a caller-given path, for the export tools'
+ * shared delivery in `lib/export-delivery.ts`.
  */
 
 /** Minimal shape of the `fs` module used here; Blockbench hands it out through `requireNativeModule`. */
@@ -43,7 +43,7 @@ export function writeExportFile(path: string, data: string | Uint8Array, overwri
     message: `MCP ${label} requested write access to save to ${displayPath(path)}`,
   });
   if (!fs) {
-    throw new Error("File system access was denied. Omit `path` to receive the content in the response instead.");
+    throw new Error("File system access was denied, so nothing was saved. Ask the user to allow it, or set `max_content_length` without `path` if you need the content itself.");
   }
   try {
     fs.writeFileSync(path, data, { flag: overwrite ? "w" : "wx" });

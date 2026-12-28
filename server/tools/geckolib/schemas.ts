@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { exportDeliveryFields } from "@/lib/export-delivery";
 import { GECKOLIB_MODEL_TYPES, GECKOLIB_NAMESPACE_PATTERN, GECKOLIB_PATH_PATTERN } from "@/lib/geckolib";
 import { GECKOLIB_EASING_DEFAULT, GECKOLIB_EASING_NAMES } from "@/lib/geckolib-easing";
 import { animationChannelEnum, animationIdOptionalSchema, boneNameSchema } from "@/lib/zodObjects";
@@ -120,38 +121,22 @@ export const geckolibValidateModelParameters = z.object({
 });
 
 /** Shared export delivery options. */
-const exportDeliveryFields = {
+const geckolibExportFields = {
   mode: z
     .enum(["compile", "dialog"])
     .default("compile")
     .describe(
-      "compile returns the file content without touching the UI. dialog triggers the GeckoLib plugin's own export action, which opens a native save dialog for the user to complete and updates the project's cached export path."
+      "compile builds the file without touching the UI and uses the other parameters. dialog triggers the GeckoLib plugin's own export action, which opens a native save dialog for the user to complete and updates the project's cached export path."
     ),
-  path: z
-    .string()
-    .optional()
-    .describe(
-      "Absolute filesystem path to write the compiled content to. Requires Blockbench filesystem permission. Only used in compile mode. Fails if the file exists unless overwrite is true."
-    ),
-  overwrite: z
-    .boolean()
-    .default(false)
-    .describe("Replace an existing file at path. Defaults to false so a re-export never silently replaces a reference file."),
-  max_content_length: z
-    .number()
-    .int()
-    .min(0)
-    .max(2_000_000)
-    .default(100_000)
-    .describe("Maximum characters of content to return. Use 0 to omit the content and only report its size."),
+  ...exportDeliveryFields,
 };
 
 /** Parameters for exporting GeckoLib geometry. */
-export const geckolibExportModelParameters = z.object({ ...exportDeliveryFields });
+export const geckolibExportModelParameters = z.object({ ...geckolibExportFields });
 
 /** Parameters for exporting GeckoLib animations. */
 export const geckolibExportAnimationsParameters = z.object({
-  ...exportDeliveryFields,
+  ...geckolibExportFields,
   animation_ids: z
     .array(z.string())
     .min(1)
@@ -164,7 +149,7 @@ const DISPLAY_PARENT_PATTERN = /^(?:(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+)?$/;
 
 /** Parameters for exporting GeckoLib display settings. */
 export const geckolibExportDisplayParameters = z.object({
-  ...exportDeliveryFields,
+  ...geckolibExportFields,
   parent: z
     .string()
     .regex(DISPLAY_PARENT_PATTERN, "Use a model resource location such as minecraft:item/handheld, or an empty string for no parent.")

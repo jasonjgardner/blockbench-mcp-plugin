@@ -5,7 +5,7 @@ import { createTool, type IToolSpec } from "@/lib/factories";
 import { STATUS_EXPERIMENTAL, STATUS_STABLE } from "@/lib/constants";
 import { getProjectFileResource } from "@/lib/projectResources";
 import { createEmbeddedExport, createJsonResult } from "@/lib/tool-results";
-import { writeExportFile } from "@/lib/export-file";
+import { deliverExport, exportDeliveryFields } from "@/lib/export-delivery";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { ToolCondition } from "@/server/tool-conditions";
 
@@ -37,28 +37,9 @@ export const exportModelParameters = z.object({
     .describe(
       "Codec-specific export options, merged over the codec's configured export options (keys match the native export dialog). glTF ('gltf'): encoding ('ascii' | 'binary'), scale, embed_textures, armature (export groups as skinned bones), animations, and merge_armature (Blockbench 5.2+; default false exports one SkinnedMesh per armature child mesh, true merges each armature's meshes into a single SkinnedMesh)."
     ),
-  path: z
-    .string()
-    .optional()
-    .describe(
-      "Absolute filesystem path to write the compiled model to. Requires user permission (Blockbench v5.0+ prompts for 'fs' access). Fails if the file exists unless overwrite is true."
-    ),
-  overwrite: z
-    .boolean()
-    .optional()
-    .default(false)
-    .describe("Replace an existing file at path. Defaults to false so an export never silently replaces another file."),
-  max_content_length: z
-    .number()
-    .int()
-    .min(0)
-    .max(2_000_000)
-    .optional()
-    .describe(
-      "Also return up to this many characters of the file (text or base64). By default no file content is returned; set this only when you need to read it. In embedded mode (default 100000), larger files return a truncated preview instead."
-    ),
+  ...exportDeliveryFields,
   result_format: z.enum(["text", "embedded"]).default("text").describe(
-    "How requested content is returned: text puts it in the JSON result; embedded returns the complete file as an MCP resource block and reports its resource_uri."
+    "embedded returns the complete file as an MCP resource block, up to max_content_length (default 100000); larger files return a truncated preview. It costs as much context as text content."
   ),
 });
 
@@ -78,7 +59,7 @@ export const exportToolDocs: IToolSpec[] = [
   {
     name: "export_model",
     description:
-      "Compiles the current project through a codec whose native export action is available. Pass path to save the file (requires Blockbench filesystem permission). Returns the outcome (codec, file name, size, saved path), not the file itself, unless max_content_length or result_format='embedded' asks for it. Partial codec options merge over the configured defaults; for glTF armatures, options.merge_armature=true merges each armature's meshes into one SkinnedMesh. Use `list_export_formats` to discover codecs.",
+      "Compiles the current project through a codec whose native export action is available. Pass path to save the file (requires Blockbench filesystem permission). Returns only the outcome (codec, file name, size, saved path); requesting the file's content can fill your context. Partial codec options merge over the configured defaults; for glTF armatures, options.merge_armature=true merges each armature's meshes into one SkinnedMesh. Use `list_export_formats` to discover codecs.",
     condition: { project: true },
     annotations: {
       title: "Export Model",
@@ -262,18 +243,7 @@ export function registerExportTools(): void {
           : null;
 
       const text = binaryBuffer ? null : toTextContent(rawResult);
-      const byteLength = binaryBuffer
-        ? binaryBuffer.byteLength
-        : Buffer.byteLength(text ?? "", "utf8");
-      const encoding: "utf-8" | "base64" = binaryBuffer ? "base64" : "utf-8";
-
-      const wrote_to_path: string | null = path
-        ? writeExportFile(path, binaryBuffer ?? (text ?? ""), overwrite, "export_model")
-        : null;
-
-      const fullContent = binaryBuffer
-        ? binaryBuffer.toString("base64")
-        : (text ?? "");
+      const contentLimit = max_content_length ?? (result_format === "embedded" ? DEFAULT_EMBEDDED_LENGTH : 0);
       const outcome = {
         codec: {
           id: resolvedId,
@@ -281,34 +251,30 @@ export function registerExportTools(): void {
           extension: codec.extension ?? null,
         },
         file_name: fileName,
-        byte_length: byteLength,
-        wrote_to_path,
+        ...deliverExport({
+          label: "export_model",
+          data: binaryBuffer ?? (text ?? ""),
+          path,
+          overwrite,
+          max_content_length: contentLimit,
+        }),
       };
+      const { content, encoding, truncated } = outcome;
+      if (content === undefined || encoding === undefined) return createJsonResult(outcome);
 
-      const contentLimit = max_content_length ?? (result_format === "embedded" ? DEFAULT_EMBEDDED_LENGTH : 0);
-      if (contentLimit === 0) {
-        return createJsonResult(wrote_to_path ? outcome : {
-          ...outcome,
-          note: "Compiled only: nothing was saved or returned. Pass path to save the file, or max_content_length to read it.",
-        });
-      }
-
-      const truncated = fullContent.length > contentLimit;
       const embedded = result_format === "embedded" && !truncated
         ? createEmbeddedExport({
           projectId: project.uuid,
           codecId: resolvedId,
           fileName,
           extension: codec.extension,
-          content: fullContent,
+          content,
           encoding,
         })
         : undefined;
       const metadata = {
         ...outcome,
-        encoding,
-        truncated,
-        content: embedded ? null : fullContent.slice(0, contentLimit),
+        content: embedded ? null : content,
         resource_uri: embedded?.resource.uri ?? null,
       };
       const projectLink = Project === project

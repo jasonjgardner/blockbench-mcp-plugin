@@ -70,7 +70,7 @@ test("exports report the outcome without the file unless content is requested", 
     file_name: "Snow fox",
     byte_length: 24,
     wrote_to_path: null,
-    note: expect.stringContaining("nothing was saved or returned"),
+    hint: expect.stringContaining("nothing was saved or returned"),
   });
   expect(result.content).toHaveLength(1);
 });
