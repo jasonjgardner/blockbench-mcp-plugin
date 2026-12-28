@@ -206,22 +206,39 @@ describe("createNetServer listen addresses", () => {
 });
 
 describe("createNetServer request checks", () => {
-  test.each(["legacy", "modern"])("accepts a %s tool call above the SDK's 4 MiB default", async (era) => {
+  const bodyLimitBytes = 16 * 1024 * 1024;
+
+  test.each(["legacy", "modern"])("accepts a %s tool call with an exact 16 MiB JSON-RPC body", async (era) => {
     const mode = era === "legacy" ? "legacy" : { pin: "2026-07-28" };
     const client = new Client({ name: "large-body-test", version: "1" }, { versionNegotiation: { mode } });
     const name = "net_test_upload_size";
     createTool(name, {
       description: "Report the received payload length.",
       parameters: z.object({ data: z.string() }),
-      execute: async ({ data }) => String(data.length),
+      execute: async ({ data }) => String(Buffer.byteLength(data)),
     });
     try {
       const [server] = await start("127.0.0.1");
-      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`)));
+      const endpoint = new URL(`http://127.0.0.1:${portOf(server)}/bb-mcp`);
+      let payloadBytes = 0;
+      await client.connect(new StreamableHTTPClientTransport(endpoint, {
+        fetch: (url, init) => {
+          if (typeof init?.body !== "string") return fetch(url, init);
+          const message = JSON.parse(init.body);
+          if (message.method !== "tools/call") return fetch(url, init);
+
+          // Pad the empty argument after the SDK adds the request ID and protocol-specific metadata.
+          payloadBytes = bodyLimitBytes - Buffer.byteLength(init.body);
+          message.params.arguments.data = "x".repeat(payloadBytes);
+          const body = JSON.stringify(message);
+          expect(Buffer.byteLength(body)).toBe(bodyLimitBytes);
+          return fetch(url, { ...init, body });
+        },
+      }));
       expect(client.getProtocolEra()).toBe(era);
-      const data = "x".repeat(4 * 1024 * 1024);
-      const result = await client.callTool({ name, arguments: { data } });
-      expect(result.content).toEqual([{ type: "text", text: String(data.length) }]);
+      const result = await client.callTool({ name, arguments: { data: "" } });
+      expect(payloadBytes).toBeGreaterThan(0);
+      expect(result.content).toEqual([{ type: "text", text: String(payloadBytes) }]);
     } finally {
       await client.close();
       removeTool(name);
@@ -232,7 +249,7 @@ describe("createNetServer request checks", () => {
     const [server] = await start("127.0.0.1");
     const port = portOf(server);
     const connection = rawConnection(port);
-    connection.socket.write([...mcpPost(port), `Content-Length: ${16 * 1024 * 1024 + 1}`, "", ""].join("\r\n"));
+    connection.socket.write([...mcpPost(port), `Content-Length: ${bodyLimitBytes + 1}`, "", ""].join("\r\n"));
     await connection.closed;
     expect(splitResponses(connection.received())[0]?.status).toBe(413);
   });
