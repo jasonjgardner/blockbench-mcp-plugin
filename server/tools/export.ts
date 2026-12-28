@@ -5,12 +5,17 @@ import { createTool, type IToolSpec } from "@/lib/factories";
 import { STATUS_EXPERIMENTAL, STATUS_STABLE } from "@/lib/constants";
 import { getProjectFileResource } from "@/lib/projectResources";
 import { createEmbeddedExport, createJsonResult } from "@/lib/tool-results";
+import { isGeckolibFormat } from "@/lib/geckolib";
 import { deliverExport, exportDeliveryFields } from "@/lib/export-delivery";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { ToolCondition } from "@/server/tool-conditions";
 
 /** Content limit for an embedded export that names none. */
 const DEFAULT_EMBEDDED_LENGTH = 100_000;
+
+/** GeckoLib's default codec is the .bbmodel project, not the files the game loads. */
+const GECKOLIB_NOTICE =
+  "This is the Blockbench project, not the game files. For those, use geckolib_export_model, geckolib_export_animations and geckolib_export_display.";
 
 /** Options for listing registered codecs without requiring an open project. */
 export const listExportFormatsParameters = z.object({
@@ -171,6 +176,7 @@ export function registerExportTools(): void {
         );
       }
       const project = Project;
+      const usesGeckolib = isGeckolibFormat();
 
       // @ts-ignore - Codecs is a Blockbench global
       const registry = Codecs as Record<
@@ -258,6 +264,7 @@ export function registerExportTools(): void {
           overwrite,
           max_content_length: contentLimit,
         }),
+        ...(codec_id === undefined && usesGeckolib && { notice: GECKOLIB_NOTICE }),
       };
       const { content, encoding, truncated } = outcome;
       if (content === undefined || encoding === undefined) return createJsonResult(outcome);

@@ -75,6 +75,18 @@ test("exports report the outcome without the file unless content is requested", 
   expect(result.content).toHaveLength(1);
 });
 
+test("a default export of a GeckoLib project points to the game file exports", async () => {
+  const restore = installGlobals({ Format: { id: "geckolib_model", codec: { id: "project" } } });
+  try {
+    expect(metadata(await exportModel()).notice).toContain("geckolib_export_model");
+    expect(metadata(await exportModel({ max_content_length: 100 })).notice).toContain("geckolib_export_model");
+    expect(metadata(await exportModel({ codec_id: "project" }))).not.toHaveProperty("notice");
+  } finally {
+    restore();
+  }
+  expect(metadata(await exportModel())).not.toHaveProperty("notice");
+});
+
 test("saving to a path returns where the file went, not its content", async () => {
   const path = join(await mkdtemp(join(tmpdir(), "export-model-")), "fox.bbmodel");
   const restore = installGlobals({ requireNativeModule: (name: string) => name === "fs" ? fs : nodePath });
