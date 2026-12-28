@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { Client, ProtocolError, ProtocolErrorCode, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { desktopSuites, repositoryRoot, type DesktopSuite, type DesktopSuiteName } from "@/build/release-evidence";
 import { DEFAULT_MCP_ENDPOINT, DEFAULT_MCP_PORT, VERSION } from "@/lib/constants";
 import { parseJsonRecord, records } from "./narrow";
@@ -259,6 +259,16 @@ export class LiveSession {
    */
   async exportProject(completeLabel?: string): Promise<Record<string, unknown>> {
     return parseJsonRecord(await this.exportProjectText(completeLabel), "Exported project");
+  }
+
+  /** Disabled tools are rejected by the SDK before a tool result can be returned. */
+  async expectDisabled(request: IToolRequest): Promise<void> {
+    const result = await settle(() => this.client.callTool(request));
+    if (result.ok) throw new Error(`Expected the server to reject disabled tool ${request.name} before execution`);
+    const { error } = result;
+    if (!(error instanceof ProtocolError) || error.code !== ProtocolErrorCode.InvalidParams ||
+      error.message !== `Tool ${request.name} disabled`) throw error;
+    this.#record(`${request.name} is disabled and rejects direct calls`);
   }
 
   /**
