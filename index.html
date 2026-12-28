@@ -110,7 +110,7 @@
       <td class="col-desc">Parent group UUID or unique name, or root (default). Missing or ambiguous names are rejected.</td>
     </tr><tr>
       <td class="col-name">faces</td>
-      <td class="col-type">&quot;north&quot; | &quot;south&quot; | &quot;east&quot; | &quot;west&quot; | &quot;up&quot; | &quot;down&quot;[] | unknown | boolean | object[]</td>
+      <td class="col-type">&quot;north&quot; | &quot;south&quot; | &quot;east&quot; | &quot;west&quot; | &quot;up&quot; | &quot;down&quot;[] | boolean | object[]</td>
       <td><span class="param-optional">optional</span></td>
       <td class="col-desc">true applies texture to all faces with Auto UV; false skips texture assignment. Named faces use Auto UV; false/custom rectangles disable Auto UV outside Hytale. Hytale always retains Auto UV 1 and custom rectangles must match the geometry's face dimensions. Partial/custom faces require per-face UV support. Single-texture formats may still display the project texture. <span class="param-meta">(default: <code>true</code>)</span></td>
     </tr></tbody>
@@ -3215,7 +3215,7 @@
       <td class="col-name">direction</td>
       <td class="col-type">integer</td>
       <td><span class="param-optional">optional</span></td>
-      <td class="col-desc">Rotates which edge of the start face the loop starts from, as the native Direction slider. <span class="param-meta">(default: <code>0</code>) [min: 0]</span></td>
+      <td class="col-desc">Rotates which edge of the start face the loop starts from, as the native Direction slider. <span class="param-meta">(default: <code>0</code>) [min: 0, max: 9007199254740991]</span></td>
     </tr><tr>
       <td class="col-name">spacing</td>
       <td class="col-type">&quot;proportional&quot; | &quot;even_start&quot; | &quot;even_end&quot;</td>
@@ -3303,12 +3303,12 @@
       <td class="col-name">vertex_offset</td>
       <td class="col-type">integer</td>
       <td><span class="param-optional">optional</span></td>
-      <td class="col-desc">Zero-based offset into lexicographically sorted vertex keys. <span class="param-meta">(default: <code>0</code>) [min: 0]</span></td>
+      <td class="col-desc">Zero-based offset into lexicographically sorted vertex keys. <span class="param-meta">(default: <code>0</code>) [min: 0, max: 9007199254740991]</span></td>
     </tr><tr>
       <td class="col-name">face_offset</td>
       <td class="col-type">integer</td>
       <td><span class="param-optional">optional</span></td>
-      <td class="col-desc">Zero-based offset into lexicographically sorted face keys. <span class="param-meta">(default: <code>0</code>) [min: 0]</span></td>
+      <td class="col-desc">Zero-based offset into lexicographically sorted face keys. <span class="param-meta">(default: <code>0</code>) [min: 0, max: 9007199254740991]</span></td>
     </tr><tr>
       <td class="col-name">limit</td>
       <td class="col-type">integer</td>
@@ -4019,7 +4019,7 @@
       <td class="col-name">target_index</td>
       <td class="col-type">integer</td>
       <td><span class="param-optional">optional</span></td>
-      <td class="col-desc">move_layer/move_to_group: position among siblings in the same parent, 0 = bottom-most; clamped to the valid range.</td>
+      <td class="col-desc">move_layer/move_to_group: position among siblings in the same parent, 0 = bottom-most; clamped to the valid range. <span class="param-meta">[min: -9007199254740991, max: 9007199254740991]</span></td>
     </tr><tr>
       <td class="col-name">folded</td>
       <td class="col-type">boolean</td>
@@ -5247,7 +5247,7 @@
       <td class="col-desc">ID or name of the mesh. If not provided, uses selected mesh.</td>
     </tr><tr>
       <td class="col-name">angle</td>
-      <td class="col-type">&quot;-90&quot; | &quot;90&quot; | &quot;180&quot;</td>
+      <td class="col-type">&quot;90&quot; | &quot;180&quot; | &quot;-90&quot;</td>
       <td><span class="param-optional">optional</span></td>
       <td class="col-desc">Rotation angle in degrees. <span class="param-meta">(default: <code>&quot;90&quot;</code>)</span></td>
     </tr><tr>
@@ -6086,31 +6086,32 @@
 
       <section id="prompts" class="doc-section">
         <h2 class="section-title">Prompts</h2>
+        <p>These prompts are deprecated. Discover agent skills through MCP Skills or use <code>resources/list</code> and <code>resources/read</code> with the advertised <code>skill://</code> URIs.</p>
         <div class="card">
       <div class="card-header">
         <h3 class="card-name">blockbench_native_apis</h3>
-        <div class="card-badges"><span class="badge badge-stable">stable</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       
-      <p class="card-desc">Essential information about Blockbench v5.0 native API security model and requireNativeModule() usage. Use this when working with Node.js modules, file system access, or native APIs in Blockbench plugins.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-plugins skill for native APIs. Use requireNativeModule() for native modules and handle denied permissions.</p>
       <div class="overflow-x"><p class="empty-params">No arguments</p></div>
     </div>
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">blockbench_code_eval_safety</h3>
-        <div class="card-badges"><span class="badge badge-stable">stable</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       
-      <p class="card-desc">Critical safety guide for agents using code evaluation/execution tools with Blockbench v5.0+. Contains breaking changes, quick reference, common mistakes, and safe code patterns for native module usage.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-mcp-overview and blockbench-plugins skills. Prefer dedicated tools over code evaluation. Use requireNativeModule() for native modules and handle denied permissions.</p>
       <div class="overflow-x"><p class="empty-params">No arguments</p></div>
     </div>
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">model_creation_strategy</h3>
-        <div class="card-badges"><span class="badge badge-stable">stable</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Model Creation Strategy</p>
-      <p class="card-desc">A strategy for creating a new 3D model in Blockbench.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-use and blockbench-modeling skills to create a model.</p>
       <div class="overflow-x"><table class="param-table">
       <thead>
         <tr>
@@ -6136,10 +6137,10 @@
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">hytale_model_creation</h3>
-        <div class="card-badges"><span class="badge badge-experimental">experimental</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Hytale Model Creation Guide</p>
-      <p class="card-desc">Comprehensive guide for creating Hytale character and prop models. Covers format selection, node limits, shading modes, stretch, quads, and best practices.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-hytale skill to create a character or prop.</p>
       <div class="overflow-x"><table class="param-table">
       <thead>
         <tr>
@@ -6160,10 +6161,10 @@
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">hytale_animation_workflow</h3>
-        <div class="card-badges"><span class="badge badge-experimental">experimental</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Hytale Animation Workflow</p>
-      <p class="card-desc">Guide for creating animations for Hytale models. Covers 60 FPS timing, quaternion rotations, visibility keyframes, loop modes, and common animation patterns.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-hytale and blockbench-animation skills to animate a Hytale model.</p>
       <div class="overflow-x"><table class="param-table">
       <thead>
         <tr>
@@ -6184,10 +6185,10 @@
 <div class="card">
       <div class="card-header">
         <h3 class="card-name">hytale_attachments</h3>
-        <div class="card-badges"><span class="badge badge-experimental">experimental</span></div>
+        <div class="card-badges"><span class="badge badge-experimental">deprecated</span></div>
       </div>
       <p class="card-title">Hytale Attachments System</p>
-      <p class="card-desc">Guide for creating and managing attachments in Hytale models. Covers attachment collections, piece bones, modular equipment, and best practices.</p>
+      <p class="card-desc">Deprecated. Use the blockbench-hytale skill to manage attachments.</p>
       <div class="overflow-x"><p class="empty-params">No arguments</p></div>
     </div>
       </section>
@@ -6301,7 +6302,7 @@
       </section>
 
       <footer class="page-footer">
-        Generated 2026-12-28T00:41:17.986Z from Zod schemas
+        Generated 2026-12-28T01:22:59.707Z from Zod schemas
       </footer>
     </main>
   </div>
