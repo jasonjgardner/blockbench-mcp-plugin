@@ -295,4 +295,6 @@ The desktop plugin's HTTP server listens on this computer only (`127.0.0.1` and 
 
 To accept connections from other computers (for example a client inside WSL2 without mirrored networking, a VM, or another machine), set **Settings** > **General** > **MCP Server Host** to `0.0.0.0` or `::` and reload the plugin. In that mode the `Host` header is no longer checked, since other computers reach the server by its address, but requests with a non-loopback `Origin` header are still refused. The server has no authentication: anyone who can reach the port can call every tool, including `risky_eval`. Only do this on a trusted network and keep your firewall rules restrictive.
 
+To turn tools off for every project, open **Settings** > **General** > **Manage MCP Tools**. Tools are grouped by category, and connected clients stop seeing the ones you turn off. A shorter list uses fewer tokens. Tools from other plugins and from updates start on.
+
 `risky_eval` runs any JavaScript a client sends. To turn it off, clear **Settings** > **General** > **Enable risky_eval**: connected clients stop seeing the tool and its calls are refused.

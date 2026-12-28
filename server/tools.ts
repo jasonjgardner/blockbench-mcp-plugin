@@ -1,7 +1,7 @@
 /// <reference types="three" />
 /// <reference types="blockbench-types" />
 
-import { tools, prompts } from "@/lib/factories";
+import { tools, prompts, withToolCategory } from "@/lib/factories";
 
 // Import tool registration functions
 import { registerCameraTools } from "@/server/tools/camera";
@@ -37,48 +37,46 @@ import { registerHytaleTools } from "@/server/tools/hytale";
 import { registerHytaleResources } from "@/server/resources/hytale";
 import { registerLegacyPrompts } from "@/server/prompts";
 
-// All registration functions - MUST be used to prevent tree-shaking
-const registrationFunctions = [
-  registerAnimationTools,
-  registerArmatureTools,
-  registerCameraTools,
-  registerCapabilityTools,
-  registerCubesTools,
-  registerCubeUvTools,
-  registerDisplayTools,
-  registerElementTools,
-  registerExportTools,
-  registerHistoryTools,
-  registerImportTools,
-  registerKnifeTools,
-  registerMaterialInstanceTools,
-  registerMeshTools,
-  registerMeshInspectionTools,
-  registerModeTools,
-  registerPaintTools,
-  registerParticleTools,
-  registerPerformanceTools,
-  registerProjectTools,
-  registerTextureTools,
-  registerUITools,
-  registerUVTools,
-  registerValidatorResources,
+/**
+ * Every tool module with the category its tools are listed under in the tool
+ * manager. Categories come from here at runtime, so a new tool in an existing
+ * module needs no entry. Entries MUST be used to prevent tree-shaking.
+ */
+const toolModules: ReadonlyArray<readonly [category: string, register: () => void]> = [
+  ["Animation", registerAnimationTools],
+  ["Armature", registerArmatureTools],
+  ["Camera & Screenshots", registerCameraTools],
+  ["Capabilities", registerCapabilityTools],
+  ["Cubes", registerCubesTools],
+  ["UV Mapping", registerCubeUvTools],
+  ["Display Settings", registerDisplayTools],
+  ["Elements", registerElementTools],
+  ["Export", registerExportTools],
+  ["History", registerHistoryTools],
+  ["Import", registerImportTools],
+  ["Cubes", registerKnifeTools],
+  ["Material Instances", registerMaterialInstanceTools],
+  ["Mesh Editing", registerMeshTools],
+  ["Mesh Editing", registerMeshInspectionTools],
+  ["UI Interaction", registerModeTools],
+  ["Paint Tools", registerPaintTools],
+  ["Particles", registerParticleTools],
+  ["Performance", registerPerformanceTools],
+  ["Project", registerProjectTools],
+  ["Textures", registerTextureTools],
+  ["UI Interaction", registerUITools],
+  ["UV Mapping", registerUVTools],
+  // Optional integrations always register definitions so availability can
+  // follow later plugin load/unload.
+  ["GeckoLib Integration", registerGeckolibTools],
+  ["Hytale Integration", registerHytaleTools],
 ];
 
-// Optional integration registrations: GeckoLib and Hytale tools always register
-// definitions so availability can follow later plugin load/unload.
-const optionalRegistrationFunctions = [
-  registerGeckolibTools,
-  registerHytaleTools,
-  registerHytaleResources,
-];
-
-// Register all core tools immediately when this module loads
-registrationFunctions.forEach(register => register());
+// Register everything immediately when this module loads
+toolModules.forEach(([category, register]) => withToolCategory(category, register));
+registerValidatorResources();
+registerHytaleResources();
 registerLegacyPrompts();
-
-// Register optional plugin integrations according to their lifecycle rules.
-optionalRegistrationFunctions.forEach(register => register());
 
 /**
  * Counts registered MCP tools. Call at runtime, after this module's

@@ -10,6 +10,7 @@ import { openPromptPreviewDialog } from "@/ui/promptPreviewDialog";
 import { openPromptOverrideDialog, overrideDialogTeardown, PROMPT_OVERRIDE_CHANGED } from "@/ui/promptOverrideDialog";
 import { isShowExperimentalEnabled, panelToolbarSetup, panelToolbarTeardown, refreshPanelToolbar } from "@/ui/panelToolbar";
 import { hasPromptOverride } from "@/lib/promptOverrides";
+import { toolManagerTeardown } from "@/ui/toolManagerDialog";
 import { formatArgumentCount } from "@/ui/i18n";
 import panelCSS from "@/ui/panel.css";
 import template from "@/ui/panel.html";
@@ -164,6 +165,11 @@ export function uiSetup({
         promptsFilter: { search: "" } as ISectionFilter,
       }),
       computed: {
+        /** Tools the user left on; the rest do not count toward the total. */
+        keptTools(): IMCPTool[] {
+          // @ts-ignore - Vue component context
+          return this.tools.filter((tool: IMCPTool) => !tool.turnedOff);
+        },
         filteredTools(): Array<{ name: string; description: string; enabled: boolean; status: string; plugin?: string }> {
           // @ts-ignore - Vue component context
           const { tools, toolsFilter, showExperimental } = this;
@@ -240,6 +246,7 @@ export function uiSetup({
 
 export function uiTeardown() {
   overrideDialogTeardown();
+  toolManagerTeardown();
   statusBarTeardown();
   // Panel.delete() only removes DOM; destroy the Vue instance so beforeDestroy releases listeners.
   (panel?.vue as unknown as { $destroy?: () => void } | undefined)?.$destroy?.();

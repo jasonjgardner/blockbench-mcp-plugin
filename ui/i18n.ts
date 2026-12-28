@@ -126,6 +126,14 @@ const en: Record<string, string> = {
   "mcp.dialog.using_custom": "Using: Custom Override",
   "mcp.dialog.using_default": "Using: Default (v%0)",
   "mcp.prompts.custom_badge": "custom",
+
+  // Tool manager
+  "mcp.settings.tools_name": "Manage MCP Tools",
+  "mcp.settings.tools_desc": "Choose which tools MCP clients can see, by category. Fewer tools use fewer tokens.",
+  "mcp.tool_manager.intro": "Tools you turn off are hidden from MCP clients in every project. Tools left on still appear only when they fit the open project.",
+  "mcp.tool_manager.all_on": "Turn all on",
+  "mcp.tool_manager.all_off": "Turn all off",
+  "mcp.tool_manager.count": "%0 of %1 tools on",
 };
 
 // German translations
@@ -227,6 +235,14 @@ const de: Record<string, string> = {
   "mcp.dialog.using_custom": "Verwendet: Benutzerdefiniert",
   "mcp.dialog.using_default": "Verwendet: Standard (v%0)",
   "mcp.prompts.custom_badge": "custom",
+
+  // Tool manager
+  "mcp.settings.tools_name": "MCP-Werkzeuge verwalten",
+  "mcp.settings.tools_desc": "Wählen Sie nach Kategorie, welche Werkzeuge MCP-Clients sehen. Weniger Werkzeuge verbrauchen weniger Tokens.",
+  "mcp.tool_manager.intro": "Ausgeschaltete Werkzeuge sind in jedem Projekt vor MCP-Clients verborgen. Eingeschaltete erscheinen weiterhin nur, wenn sie zum geöffneten Projekt passen.",
+  "mcp.tool_manager.all_on": "Alle einschalten",
+  "mcp.tool_manager.all_off": "Alle ausschalten",
+  "mcp.tool_manager.count": "%0 von %1 Werkzeugen eingeschaltet",
 };
 
 // Japanese translations
@@ -328,6 +344,14 @@ const ja: Record<string, string> = {
   "mcp.dialog.using_custom": "使用中: カスタム",
   "mcp.dialog.using_default": "使用中: デフォルト (v%0)",
   "mcp.prompts.custom_badge": "カスタム",
+
+  // Tool manager
+  "mcp.settings.tools_name": "MCPツールの管理",
+  "mcp.settings.tools_desc": "MCPクライアントに表示するツールをカテゴリ別に選択します。ツールが少ないほどトークン消費が減ります。",
+  "mcp.tool_manager.intro": "オフにしたツールは、すべてのプロジェクトでMCPクライアントから隠されます。オンのツールも、開いているプロジェクトに適合する場合のみ表示されます。",
+  "mcp.tool_manager.all_on": "すべてオン",
+  "mcp.tool_manager.all_off": "すべてオフ",
+  "mcp.tool_manager.count": "%1個中%0個のツールがオン",
 };
 
 // Chinese (Simplified) translations
@@ -429,6 +453,14 @@ const zh: Record<string, string> = {
   "mcp.dialog.using_custom": "使用中: 自定义",
   "mcp.dialog.using_default": "使用中: 默认 (v%0)",
   "mcp.prompts.custom_badge": "自定义",
+
+  // Tool manager
+  "mcp.settings.tools_name": "管理 MCP 工具",
+  "mcp.settings.tools_desc": "按类别选择 MCP 客户端可见的工具。工具越少，消耗的 token 越少。",
+  "mcp.tool_manager.intro": "关闭的工具在所有项目中都对 MCP 客户端隐藏。开启的工具仍只在适用于当前项目时显示。",
+  "mcp.tool_manager.all_on": "全部开启",
+  "mcp.tool_manager.all_off": "全部关闭",
+  "mcp.tool_manager.count": "已开启 %0/%1 个工具",
 };
 
 // All translations mapped by language code

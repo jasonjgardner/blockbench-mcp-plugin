@@ -174,7 +174,7 @@ describe("capability discovery", () => {
 
   test("includes disabled tools with their actual status and detached metadata", async () => {
     const key = "__capabilities_disabled_test_tool";
-    tools[key] = { name: key, description: "Test disabled discovery entry", enabled: false, status: "experimental" };
+    tools[key] = { name: key, description: "Test disabled discovery entry", enabled: false, status: "experimental", category: "Test", turnedOff: false };
     try {
       const result = await inspect({ include_tools: true });
       expect(result.tools).toContainEqual({ name: key, enabled: false, status: "experimental" });

@@ -285,3 +285,97 @@
         transition: none;
     }
 }
+
+/* Tool manager dialog, opened from Settings. */
+.mcp-tool-manager {
+    display: grid;
+    gap: 0.5rem;
+
+    p {
+        margin: 0;
+    }
+
+    .mcp-tool-manager__intro,
+    .mcp-tool-manager__count,
+    .mcp-tool-manager__group-count {
+        color: var(--color-subtle_text);
+    }
+
+    .mcp-tool-manager__bar {
+        display: flex;
+        gap: 0.5rem;
+
+        input {
+            flex: 1;
+            min-inline-size: 0;
+            padding-inline: 0.5rem;
+        }
+    }
+
+    .mcp-tool-manager__groups {
+        max-block-size: 55vh;
+        overflow-y: auto;
+    }
+
+    details {
+        border-block-end: 1px solid var(--color-border);
+    }
+
+    summary {
+        align-items: center;
+        cursor: pointer;
+        display: flex;
+        font-weight: 600;
+        gap: 0.5rem;
+        padding: 0.4rem 0.5rem;
+
+        &::after {
+            content: "chevron_right";
+            font-family: "Material Icons";
+            font-size: 1.125em;
+            font-weight: 400;
+        }
+
+        &:hover {
+            color: var(--color-light);
+        }
+    }
+
+    details[open] > summary::after {
+        content: "expand_more";
+    }
+
+    /* The host draws checkboxes with Font Awesome glyphs and has none for a partly enabled category: square-minus. */
+    input[type="checkbox"]:indeterminate::before {
+        content: "\f146" !important;
+        font-weight: 600 !important;
+    }
+
+    .mcp-tool-manager__group-count {
+        font-weight: 400;
+        margin-inline-start: auto;
+    }
+
+    .mcp-tool-manager__tool {
+        align-items: center;
+        cursor: pointer;
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.25rem 0.5rem 0.25rem 1.75rem;
+
+        &:hover {
+            background-color: var(--color-button);
+        }
+
+        i {
+            color: var(--color-subtle_text);
+            font-size: 0.9rem;
+        }
+
+        code {
+            color: var(--color-subtle_text);
+            font-size: 0.8em;
+            margin-inline-start: auto;
+        }
+    }
+}

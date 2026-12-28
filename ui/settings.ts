@@ -1,5 +1,7 @@
 import { SETTING_DISCLOSE_AI_USAGE, SETTING_RISKY_EVAL_ENABLED, SETTING_SCRATCHPAD_ENABLED } from "@/lib/constants";
 import { refreshToolAvailability } from "@/lib/factories";
+import { clearToolToggles } from "@/lib/tool-toggles";
+import { openToolManagerDialog } from "@/ui/toolManagerDialog";
 import { onScratchpadSettingChanged } from "@/lib/scratchpad-mode";
 
 const settings: Setting[] = [];
@@ -21,6 +23,14 @@ export function settingsSetup() {
       value: "",
       category,
       icon: "psychology",
+    }),
+    new Setting("mcp_tools", {
+      name: tl("mcp.settings.tools_name"),
+      description: tl("mcp.settings.tools_desc"),
+      type: "click",
+      category,
+      icon: "checklist",
+      click: openToolManagerDialog,
     }),
     new Setting("mcp_port", {
       name: tl("mcp.settings.port_name"),
@@ -140,6 +150,7 @@ export function settingsTeardown(options: ISettingsTeardownOptions = {}) {
   });
 
   if (!options.keepValues) {
+    clearToolToggles();
     settings.length = 0;
   }
 }

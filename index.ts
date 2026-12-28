@@ -15,6 +15,8 @@ import { settingsSetup, settingsTeardown } from "@/ui/settings";
 import { setupI18n } from "@/ui/i18n";
 import { sessionManager } from "@/lib/sessions";
 import { loadPromptOverrides } from "@/lib/promptOverrides";
+import { loadToolToggles } from "@/lib/tool-toggles";
+import { refreshToolAvailability } from "@/lib/factories";
 import { setupMaterialUndoRefresh, teardownMaterialUndoRefresh } from "@/lib/material-preview";
 import { setupAnimationUndoRestore, teardownAnimationUndoRestore } from "@/lib/animation-undo";
 import { setupEditorStateSync, teardownEditorStateSync } from "@/lib/editor-state";
@@ -64,6 +66,8 @@ BBPlugin.register("mcp", {
     setupI18n();
 
     settingsSetup();
+    loadToolToggles();
+    refreshToolAvailability();
     setupAiDisclosure();
     setupSketchfabTags();
     setupScratchpadMode();

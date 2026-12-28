@@ -27,7 +27,7 @@
         </details>
 
         <details name="mcp_panel" @toggle="onSectionToggle($event, toolsFilter)">
-            <summary>{{tl('mcp.panel.tools')}} ({{filteredTools.length}}/{{tools.length}})</summary>
+            <summary>{{tl('mcp.panel.tools')}} ({{filteredTools.length}}/{{keptTools.length}})</summary>
             <search-bar class="panel_search_bar mcp-search" v-model="toolsFilter.search"
                 :data-label="tl('mcp.filter.tools_placeholder')"></search-bar>
 
@@ -49,7 +49,7 @@
                     </button>
                 </li>
             </ul>
-            <p v-else-if="tools.length > 0" class="mcp-empty">{{tl('mcp.tools.no_match')}}</p>
+            <p v-else-if="keptTools.length > 0" class="mcp-empty">{{tl('mcp.tools.no_match')}}</p>
             <p v-else class="mcp-empty">{{tl('mcp.tools.none_available')}}</p>
         </details>
 
