@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>@view-transition { navigation: auto; }</style>
+  <title>Blockbench MCP Plugin · 3D modeling with AI agents</title>
+  <meta name="description" content="Connect your AI agent to Blockbench with the open-source Model Context Protocol plugin. Try the 3D viewer and learn to build, texture, and animate models.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/">
+  <meta name="theme-color" content="#141311">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-title" content="Blockbench MCP">
+  <link rel="apple-touch-icon" sizes="180x180" href="./media/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Blockbench MCP Plugin">
+  <meta property="og:url" content="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/">
+  <meta property="og:title" content="Blockbench MCP Plugin · 3D modeling with AI agents">
+  <meta property="og:description" content="Connect your AI agent to Blockbench with the open-source Model Context Protocol plugin. Try the 3D viewer and learn to build, texture, and animate models.">
+  <meta property="og:image" content="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/media/social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blockbench MCP Plugin — 3D modeling with AI agents. An orange M-35 camera modeled in Blockbench.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Blockbench MCP Plugin · 3D modeling with AI agents">
+  <meta name="twitter:description" content="Connect your AI agent to Blockbench with the open-source Model Context Protocol plugin. Try the 3D viewer and learn to build, texture, and animate models.">
+  <meta name="twitter:image" content="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/media/social.png">
+  <meta name="twitter:image:alt" content="Blockbench MCP Plugin — 3D modeling with AI agents. An orange M-35 camera modeled in Blockbench.">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Blockbench MCP Plugin · 3D modeling with AI agents","description":"Connect your AI agent to Blockbench with the open-source Model Context Protocol plugin. Try the 3D viewer and learn to build, texture, and animate models.","url":"https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/","image":"https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/media/social.png","inLanguage":"en","mainEntity":{"@type":"SoftwareSourceCode","name":"Blockbench MCP Plugin","url":"https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/","codeRepository":"https://github.com/jasonjgardner/blockbench-mcp-plugin","license":"https://www.gnu.org/licenses/gpl-3.0.html","programmingLanguage":"TypeScript"}}</script>
+  <link rel="stylesheet" href="https://unpkg.com/open-props">
+  <link rel="icon" href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJMYXllcl8xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMzMuODkgMzcyLjg0Ij48cGF0aCBkPSJNMjU5LjU0LDc0LjI0YzYwLjcxLTcuNDEsOTcuNTYsNjIuMDYsNTYuNCwxMDguOWwtMTM0LjQzLDEzMy44MWMtMS4wOSwyLjExLTEuNjUsNC44NC0uMDIsNi44NWwyOS4zLDI5LjdjNC43OCwxMi41LTYuMDUsMjMuMDktMTguMTMsMTcuMTMtMy43Ny0xLjg2LTI3LjM1LTI1LjU5LTMwLjkyLTMwLjA0LTEwLjM1LTEyLjkzLTkuNjEtMjguMDQuMTUtNDEuMDFsMTM3LjQ2LTEzNi45OWMyOC42My0zOC45OS0yMi4yOS04NS4wOC01OC4zNC01Mi4zOGwtMTExLjk3LDExMi4wM2MtMTIuMzIsOC4wMS0yNS43Mi03Ljg0LTE3LjAzLTE5LjAzbDExNC40OC0xMTQuNzRjMjYuOTItMzguNjEtMjEuMDUtODIuNzItNTcuNjEtNTEuODlMMjEuOTIsMTg0LjA3Yy0xNC42MywxMC4xLTI5LjQzLTguMzQtMTYuNC0yMC4zNUwxNTcuNjMsMTIuODJjMzQuMTMtMjUuNDcsODQuNjEtOS41NCw5OC42OSwzMC4xNC41NSwxLjU1LDMuMjMsMTAuMDMsMy4yMywxMC43N3YyMC41WiIgc3R5bGU9ImZpbGw6Izc4Nzg3ODsgc3Ryb2tlOiNmZmY7IHN0cm9rZS1taXRlcmxpbWl0OjEwOyIvPjxwYXRoIGQ9Ik0yMDEuOTYsNzYuNjVjLTMwLjk1LDMzLjY3LTY1Ljk5LDYzLjg3LTk3LjQ3LDk3LjAzLTcuMjgsNy42Ny0xNC44LDE0Ljg2LTE3LjQ4LDI1LjUyLTkuODQsMzkuMTcsMzcuNzcsNjQuNjUsNjYuMDYsMzYuMDZsMTA5LjEtMTA4LjljMTEuODktNS41MywyNC4xNyw2LjQ0LDE3LjIyLDE4LjIybC0xMTcuMzMsMTE2LjY3Yy02NC4xOSw0My40My0xMzYuNy0zNy40MS04NC41Ny05Ni41NCwzMy4yMi0zNy42OCw3NC45OC03MS42NSwxMDkuMTMtMTA4Ljg5LDExLTEwLjAxLDI2LjY3LDEuOTYsMjAuMywxNS4zMS0xLjEsMi4zMS0zLjQxLDMuODEtNC45OCw1LjUyWiIgc3R5bGU9ImZpbGw6Izc4Nzg3ODsgc3Ryb2tlOiNmZmY7IHN0cm9rZS1taXRlcmxpbWl0OjEwOyIvPjwvc3ZnPg==">
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=inter:400,500,600|ibm-plex-mono:400,500&amp;display=swap">
+<link rel="stylesheet" crossorigin href="./index.css"><script type="module" crossorigin src="./index.js"></script></head>
+<body>
+  <a class="skip" href="#install">Skip to installation</a>
+  <header id="showcase" data-scene="film">
+    <nav class="site-nav wrap" aria-label="Main">
+  <a class="brand" href="./" aria-label="Blockbench MCP home">
+    <svg viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" aria-hidden="true">
+      <path d="M1 12.5 11.6 1.9a3.9 3.9 0 0 1 5.5 5.5l-8.4 8.4M14.3 4.7l-8.4 8.4a3.9 3.9 0 0 0 5.5 5.5l8.4-8.4M12 12.5 16.2 8a3.9 3.9 0 0 1 5.6 5.5L12.5 23l2.1 2"/>
+    </svg>
+    <span>Blockbench MCP</span>
+  </a>
+  <div class="links">
+    <a href="./#install">Install</a>
+    <a href="./#features">Features</a>
+    <a href="./tools.html" class="docs-link">Tool docs</a>
+    <a href="https://github.com/jasonjgardner/blockbench-mcp-plugin" class="github">GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div>
+</nav>
+
+    <div class="scenes">
+      <section class="scene" id="intro" data-scene="film" aria-labelledby="intro-heading" tabindex="-1">
+        <div class="film" id="film">
+          <video playsinline muted preload="none" poster="./media/m35.webp" src="./media/m35.mp4" aria-label="M–35 camera" aria-describedby="film-description">
+            <a href="./media/m35.mp4">Watch the M–35 film</a>
+          </video>
+        </div>
+        <p class="sr-only" id="film-description">Silent, nine-second demo of the M-35. The orange camera has a ribbed black grip, a silver lens barrel and two winding dials.</p>
+        <div class="scene-copy wrap">
+          <div>
+            <h1 id="intro-heading">Blockbench<br>MCP Plugin</h1>
+            <p>Build, texture, and animate 3D models directly in Blockbench with your AI agent.</p>
+            <a class="play" href="./media/m35.mp4" aria-describedby="film-description">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23"/><path d="M20 16 33 24 20 32Z"/></svg>
+              Play M-35 film <span>00:09</span>
+            </a>
+          </div>
+        </div>
+        <div class="transport wrap" hidden>
+          <button class="toggle" aria-label="Pause film">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause-icon" d="M4 2h4v16H4zm8 0h4v16h-4z"/><path class="start-icon" d="M4 2 18 10 4 18Z"/></svg>
+          </button>
+          <span>M–35</span>
+          <input type="range" min="0" max="9" step=".1" value="0" aria-label="Seek film" aria-valuetext="0 of 9 seconds">
+          <output aria-live="off">00:00</output>
+          <button class="expand" aria-label="Full screen"><svg viewBox="0 0 24 24" class="icon"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+          <button class="close" aria-label="Close film"><svg viewBox="0 0 24 24" class="icon"><path d="M4 4 20 20M4 20 20 4"/></svg></button>
+        </div>
+      </section>
+
+      <section class="scene" id="process" data-scene="build" aria-labelledby="process-heading" tabindex="-1">
+        <div class="viewer">
+  <img loading="lazy" src="./media/m35-still.webp" alt="Orange M-35 camera with a black ribbed lens and two knurled dials" hidden>
+  <canvas tabindex="0" aria-label="M–35 camera. Drag or use arrow keys to rotate. Use plus and minus to zoom, Home to reset." hidden></canvas>
+  <div class="camera-controls" hidden>
+    <details class="rotate">
+  <summary>Rotate</summary>
+  <div>
+    <button data-orbit="left" aria-label="Rotate left">←</button>
+    <button data-orbit="up" aria-label="Tilt up">↑</button>
+    <button data-orbit="down" aria-label="Tilt down">↓</button>
+    <button data-orbit="right" aria-label="Rotate right">→</button>
+  </div>
+</details>
+
+    <button data-zoom="0.8333" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+    <button data-zoom="1.2" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+    <button data-reset aria-label="Reset camera"><svg class="icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
+  </div>
+  <p class="fallback" role="status" hidden>3D preview unavailable. Open the sample in Blockbench to inspect it.</p>
+</div>
+
+        <div class="scene-copy wrap">
+          <div>
+            <h2 id="process-heading">Agent build</h2>
+            <p>Replay the three <code>bbmodel_edit</code> calls that built the M-35 on the headless server.</p>
+            <ol class="steps" role="list">
+              <li><button data-step="1" aria-pressed="true">Body <small>42 parts</small></button></li>
+              <li><button data-step="2" aria-pressed="false">Lens <small>+56 parts</small></button></li>
+              <li><button data-step="3" aria-pressed="false">Controls <small>+69 parts</small></button></li>
+            </ol>
+            <p class="instruction" aria-live="polite"></p>
+            <button class="replay underlined">Replay build</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene" id="inspect" data-scene="model" aria-labelledby="inspect-heading" tabindex="-1">
+        <div class="viewer">
+  <img loading="lazy" src="./media/m35-still.webp" alt="Orange M-35 camera with a black ribbed lens and two knurled dials" hidden>
+  <canvas tabindex="0" aria-label="M–35 camera. Drag or use arrow keys to rotate. Use plus and minus to zoom, Home to reset." hidden></canvas>
+  <div class="camera-controls" hidden>
+    <details class="rotate">
+  <summary>Rotate</summary>
+  <div>
+    <button data-orbit="left" aria-label="Rotate left">←</button>
+    <button data-orbit="up" aria-label="Tilt up">↑</button>
+    <button data-orbit="down" aria-label="Tilt down">↓</button>
+    <button data-orbit="right" aria-label="Rotate right">→</button>
+  </div>
+</details>
+
+    <button data-zoom="0.8333" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+    <button data-zoom="1.2" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+    <button data-reset aria-label="Reset camera"><svg class="icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
+  </div>
+  <p class="fallback" role="status" hidden>3D preview unavailable. Open the sample in Blockbench to inspect it.</p>
+</div>
+
+        <div class="scene-copy wrap">
+          <div>
+            <div class="model-picker" role="group" aria-label="3D examples"><button data-example="camera" aria-pressed="true">Camera</button>
+<button data-example="radio" aria-pressed="false">Radio</button>
+<button data-example="racer" aria-pressed="false">Racer</button></div>
+            <h2 id="inspect-heading" aria-live="polite">M-35</h2>
+            <p class="model-description">A 35 mm camera with a ribbed grip, a metal lens barrel and twin winding dials.</p>
+            <div class="finishes" role="group" aria-label="Model finish">
+              <button aria-label="Signal orange" data-finish="orange" data-color="#fa5109" aria-pressed="true"></button>
+              <button aria-label="Ivory" data-finish="ivory" data-color="#ece9da" aria-pressed="false"></button>
+              <button aria-label="Cobalt" data-finish="cobalt" data-color="#3051c6" aria-pressed="false"></button>
+              <button aria-label="Graphite" data-finish="graphite" data-color="#393939" aria-pressed="false"></button>
+            </div>
+            <div class="model-actions">
+              <a class="underlined" href="./media/camera.bbmodel" download="M-35.bbmodel">Download .bbmodel ↓</a>
+              <a class="underlined compare-link" href="./compare.html">Compare AI outputs</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="chapters wrap" role="group" aria-label="Showcase">
+      <button data-scene="film" aria-pressed="true" aria-controls="intro">Demo</button>
+      <button data-scene="build" aria-pressed="false" aria-controls="process">Agent build</button>
+      <button data-scene="model" aria-pressed="false" aria-controls="inspect">3D viewer</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="section install" id="install" aria-labelledby="install-heading" tabindex="-1">
+      <div class="wrap split">
+        <div>
+          <h2 id="install-heading">Installation</h2>
+          <div class="audience" role="group" aria-label="Installation instructions">
+            <button aria-pressed="true" aria-controls="human">For humans</button>
+            <button aria-pressed="false" aria-controls="agent">For agents</button>
+          </div>
+        </div>
+        <div class="instructions">
+          <ol id="human" role="list">
+            <li>
+              <h3>Load the plugin</h3>
+              <p>In Blockbench Desktop 5.0 or later, choose <strong>File → Plugins → Load Plugin from URL</strong>. Paste the stable URL and allow network access.</p>
+              <div class="snippet"><code id="plugin-url">https://jasonjgardner.github.io/blockbench-mcp-plugin/mcp.js</code><button data-copy="plugin-url">Copy URL</button></div>
+              <a href="https://jasonjgardner.github.io/blockbench-mcp-plugin/nightly/mcp.js">Nightly build ↗</a>
+            </li>
+            <li>
+              <h3>Connect your client</h3>
+              <p>Keep Blockbench open. Add a Streamable HTTP server named <code>blockbench</code> in your MCP client. The default address is below. You can change the port and endpoint in <strong>Settings → General</strong>.</p>
+              <div class="snippet"><code id="endpoint">http://localhost:3000/bb-mcp</code><button data-copy="endpoint">Copy address</button></div>
+              <a href="https://github.com/jasonjgardner/blockbench-mcp-plugin#installation">Client configuration examples ↗</a>
+            </li>
+            <li>
+              <h3>Verify the connection</h3>
+              <p>Ask your agent to call <a href="./tools.html#tool-get_capabilities">get_capabilities</a> with <code>include_tools</code> set to <code>true</code>. This lists the tools without changing your project.</p>
+            </li>
+          </ol>
+          <div id="agent">
+            <h3>Send this prompt to your agent</h3>
+            <p>Open Blockbench Desktop, then paste these instructions into your MCP client.</p>
+            <div class="snippet">
+              <code id="prompt">Help me connect this client to Blockbench Desktop. Check that Blockbench is running and the MCP plugin has network access. If needed, guide me through installing https://jasonjgardner.github.io/blockbench-mcp-plugin/mcp.js from File → Plugins → Load Plugin from URL. Confirm my server address (default http://localhost:3000/bb-mcp). Add a Streamable HTTP server named blockbench without replacing other client settings. Call get_capabilities with include_tools set to true and report the enabled tools without editing my project.</code>
+              <button data-copy="prompt">Copy prompt</button>
+            </div>
+            <a href="./llms-install.md">Read the setup guide ↗</a>
+          </div>
+        </div>
+        <p class="copy-status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="section features" id="features" aria-labelledby="feature-heading" tabindex="-1">
+      <div class="wrap split">
+        <div>
+          <h2 id="feature-heading">Features</h2>
+          <p>The plugin connects Blockbench to AI agents through the Model Context Protocol (MCP). Available tools depend on the project format, editor mode, and selection.</p>
+        </div>
+        <div class="capabilities">
+          <details open>
+            <summary>AI disclosure</summary>
+            <p>In <strong>Settings → General</strong>, <strong>Disclose AI Usage</strong> is on by default. When an agent creates a project or makes an edit, Blockbench saves <code>ai_used</code> and client names in <code>ai_agents</code> in the .bbmodel file. Review or clear these fields in Project settings.</p>
+          </details>
+          <details>
+            <summary>Modeling and materials</summary>
+            <p>Start with cubes, then extrude faces or cut loops into a mesh. Unwrap UVs and assign texture channels for physically based materials.</p>
+            <a href="./tools.html#tool-extrude_mesh">extrude_mesh</a> <a href="./tools.html#tool-create_pbr_material">create_pbr_material</a>
+          </details>
+          <details>
+            <summary>Rigging and animation</summary>
+            <p>Build a bone hierarchy, adjust vertex weights, and edit keyframes in batches on the timeline.</p>
+            <a href="./tools.html#tool-bone_rigging">bone_rigging</a> <a href="./tools.html#tool-manage_keyframes">manage_keyframes</a>
+          </details>
+          <details>
+            <summary>Offscreen inspection</summary>
+            <p>Let your agent check proportions from several angles while your own camera stays in place.</p>
+            <a href="./tools.html#tool-create_offscreen_view">create_offscreen_view</a>
+          </details>
+          <details>
+            <summary>Headless editing</summary>
+            <p>A separate server edits .bbmodel files without opening the desktop app. It built the M–35 in three batches. The film adds surface details, lettering, and studio lighting in Blender.</p>
+            <a href="https://github.com/jasonjgardner/blockbench-mcp-plugin/tree/main/headless">Headless setup ↗</a>
+          </details>
+        </div>
+        <a class="reference-cta" href="./tools.html">Tool reference <span>147 tools</span><span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="#showcase">Blockbench MCP v1.11.0 ↑</a><a href="./api.json">API JSON</a><a href="https://github.com/jasonjgardner/blockbench-mcp-plugin">GitHub ↗</a></footer>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>@view-transition { navigation: auto; }</style>
+  <title>Compare AI outputs · Blockbench MCP Plugin</title>
+  <meta name="description" content="Copy a reusable Blockbench prompt, then compare two AI-generated .bbmodel files side by side. Rotate and zoom both models locally in your browser.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/compare.html">
+  <meta name="theme-color" content="#f4f3ed">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-title" content="Blockbench MCP">
+  <link rel="apple-touch-icon" sizes="180x180" href="./media/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Blockbench MCP Plugin">
+  <meta property="og:url" content="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/compare.html">
+  <meta property="og:title" content="Compare AI outputs · Blockbench MCP Plugin">
+  <meta property="og:description" content="Copy a reusable Blockbench prompt, then compare two AI-generated .bbmodel files side by side. Rotate and zoom both models locally in your browser.">
+  <meta property="og:image" content="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/media/social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blockbench MCP Plugin — 3D modeling with AI agents. An orange M-35 camera modeled in Blockbench.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Compare AI outputs · Blockbench MCP Plugin">
+  <meta name="twitter:description" content="Copy a reusable Blockbench prompt, then compare two AI-generated .bbmodel files side by side. Rotate and zoom both models locally in your browser.">
+  <meta name="twitter:image" content="https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/media/social.png">
+  <meta name="twitter:image:alt" content="Blockbench MCP Plugin — 3D modeling with AI agents. An orange M-35 camera modeled in Blockbench.">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Compare AI outputs · Blockbench MCP Plugin","description":"Copy a reusable Blockbench prompt, then compare two AI-generated .bbmodel files side by side. Rotate and zoom both models locally in your browser.","url":"https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/compare.html","image":"https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/media/social.png","inLanguage":"en","about":{"@type":"SoftwareSourceCode","name":"Blockbench MCP Plugin","url":"https://jasonjgardner.github.io/blockbench-mcp-plugin/pr/101/","codeRepository":"https://github.com/jasonjgardner/blockbench-mcp-plugin","license":"https://www.gnu.org/licenses/gpl-3.0.html","programmingLanguage":"TypeScript"}}</script>
+  <link rel="stylesheet" href="https://unpkg.com/open-props">
+  <link rel="icon" href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJMYXllcl8xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMzMuODkgMzcyLjg0Ij48cGF0aCBkPSJNMjU5LjU0LDc0LjI0YzYwLjcxLTcuNDEsOTcuNTYsNjIuMDYsNTYuNCwxMDguOWwtMTM0LjQzLDEzMy44MWMtMS4wOSwyLjExLTEuNjUsNC44NC0uMDIsNi44NWwyOS4zLDI5LjdjNC43OCwxMi41LTYuMDUsMjMuMDktMTguMTMsMTcuMTMtMy43Ny0xLjg2LTI3LjM1LTI1LjU5LTMwLjkyLTMwLjA0LTEwLjM1LTEyLjkzLTkuNjEtMjguMDQuMTUtNDEuMDFsMTM3LjQ2LTEzNi45OWMyOC42My0zOC45OS0yMi4yOS04NS4wOC01OC4zNC01Mi4zOGwtMTExLjk3LDExMi4wM2MtMTIuMzIsOC4wMS0yNS43Mi03Ljg0LTE3LjAzLTE5LjAzbDExNC40OC0xMTQuNzRjMjYuOTItMzguNjEtMjEuMDUtODIuNzItNTcuNjEtNTEuODlMMjEuOTIsMTg0LjA3Yy0xNC42MywxMC4xLTI5LjQzLTguMzQtMTYuNC0yMC4zNUwxNTcuNjMsMTIuODJjMzQuMTMtMjUuNDcsODQuNjEtOS41NCw5OC42OSwzMC4xNC41NSwxLjU1LDMuMjMsMTAuMDMsMy4yMywxMC43N3YyMC41WiIgc3R5bGU9ImZpbGw6Izc4Nzg3ODsgc3Ryb2tlOiNmZmY7IHN0cm9rZS1taXRlcmxpbWl0OjEwOyIvPjxwYXRoIGQ9Ik0yMDEuOTYsNzYuNjVjLTMwLjk1LDMzLjY3LTY1Ljk5LDYzLjg3LTk3LjQ3LDk3LjAzLTcuMjgsNy42Ny0xNC44LDE0Ljg2LTE3LjQ4LDI1LjUyLTkuODQsMzkuMTcsMzcuNzcsNjQuNjUsNjYuMDYsMzYuMDZsMTA5LjEtMTA4LjljMTEuODktNS41MywyNC4xNyw2LjQ0LDE3LjIyLDE4LjIybC0xMTcuMzMsMTE2LjY3Yy02NC4xOSw0My40My0xMzYuNy0zNy40MS04NC41Ny05Ni41NCwzMy4yMi0zNy42OCw3NC45OC03MS42NSwxMDkuMTMtMTA4Ljg5LDExLTEwLjAxLDI2LjY3LDEuOTYsMjAuMywxNS4zMS0xLjEsMi4zMS0zLjQxLDMuODEtNC45OCw1LjUyWiIgc3R5bGU9ImZpbGw6Izc4Nzg3ODsgc3Ryb2tlOiNmZmY7IHN0cm9rZS1taXRlcmxpbWl0OjEwOyIvPjwvc3ZnPg==">
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=inter:400,500,600|ibm-plex-mono:400,500&amp;display=swap">
+<link rel="stylesheet" crossorigin href="./compare.css"><script type="module" crossorigin src="./compare.js"></script></head>
+<body>
+  <a class="skip" href="#compare">Skip to comparison</a>
+  <nav class="site-nav wrap" aria-label="Main">
+  <a class="brand" href="./" aria-label="Blockbench MCP home">
+    <svg viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" aria-hidden="true">
+      <path d="M1 12.5 11.6 1.9a3.9 3.9 0 0 1 5.5 5.5l-8.4 8.4M14.3 4.7l-8.4 8.4a3.9 3.9 0 0 0 5.5 5.5l8.4-8.4M12 12.5 16.2 8a3.9 3.9 0 0 1 5.6 5.5L12.5 23l2.1 2"/>
+    </svg>
+    <span>Blockbench MCP</span>
+  </a>
+  <div class="links">
+    <a href="./#install">Install</a>
+    <a href="./#features">Features</a>
+    <a href="./tools.html" class="docs-link">Tool docs</a>
+    <a href="https://github.com/jasonjgardner/blockbench-mcp-plugin" class="github">GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div>
+</nav>
+
+  <main class="comparison wrap" id="compare" tabindex="-1">
+    <header>
+      <h1>Compare AI outputs</h1>
+      <a class="viewer-link" href="./#inspect"><span aria-hidden="true">←</span> 3D viewer</a>
+    </header>
+    <div class="brief">
+      <div class="brief-heading">
+        <select id="example" aria-label="Comparison example"><option value="camera">M-35 camera</option>
+<option value="radio">AM-72 radio</option>
+<option value="racer">GP-7 racer</option></select>
+        <button class="copy-prompt">Copy prompt</button>
+      </div>
+      <p>Give both AI models the same prompt with AI disclosure on. Open the two .bbmodel files below. Your files stay in this tab.</p>
+      <details>
+        <summary>View prompt</summary>
+        <p id="run-prompt">Use Blockbench MCP to create a new Generic Model project. Model a compact 35 mm rangefinder camera facing +Z. Include a stepped lens barrel with a dark glass element, a ribbed grip, viewfinder, flash, shutter button, two knurled dials and a rear film door.
+
+Use Y up. Work at a maximum length of 16 Blockbench units. Use orange enamel, charcoal rubber, ivory details and brushed metal. Give the model a distinct silhouette and finish all sides. Do not include a background, pedestal, logos or external assets.
+
+Use editable cubes and meshes with named groups and at most 256 elements. Apply UVs and embed the PNG textures. Check the model from front, side and back for gaps or overlapping faces. Save one uncompressed .bbmodel with the AI disclosure intact. Return the file.</p>
+      </details>
+      <span class="prompt-status" role="status"></span>
+    </div>
+    <div class="run-pair"><section class="run" aria-label="Run A">
+  <div class="run-heading">
+    <label for="name-A">Run A</label>
+    <input id="name-A" aria-label="AI model for run A" aria-describedby="agents-A" placeholder="AI model name" maxlength="256" autocomplete="off" hidden>
+  </div>
+  <p class="run-agents" id="agents-A" hidden></p>
+  <div class="preview">
+    <canvas tabindex="0" aria-label="Run A. Use the arrow keys to rotate both models or plus and minus to zoom." hidden></canvas>
+    <button class="open-model" aria-label="Open .bbmodel for run A">Open .bbmodel</button>
+    <input type="file" accept=".bbmodel" aria-label="Open run A" hidden>
+  </div>
+  <div class="run-actions">
+    <span class="run-info" role="status"></span>
+    <button class="replace-model" aria-label="Replace run A" hidden>Replace</button>
+    <button class="remove-model" aria-label="Remove run A" hidden>Remove</button>
+  </div>
+  <p class="run-error" role="alert"></p>
+</section>
+
+<section class="run" aria-label="Run B">
+  <div class="run-heading">
+    <label for="name-B">Run B</label>
+    <input id="name-B" aria-label="AI model for run B" aria-describedby="agents-B" placeholder="AI model name" maxlength="256" autocomplete="off" hidden>
+  </div>
+  <p class="run-agents" id="agents-B" hidden></p>
+  <div class="preview">
+    <canvas tabindex="0" aria-label="Run B. Use the arrow keys to rotate both models or plus and minus to zoom." hidden></canvas>
+    <button class="open-model" aria-label="Open .bbmodel for run B">Open .bbmodel</button>
+    <input type="file" accept=".bbmodel" aria-label="Open run B" hidden>
+  </div>
+  <div class="run-actions">
+    <span class="run-info" role="status"></span>
+    <button class="replace-model" aria-label="Replace run B" hidden>Replace</button>
+    <button class="remove-model" aria-label="Remove run B" hidden>Remove</button>
+  </div>
+  <p class="run-error" role="alert"></p>
+</section>
+</div>
+    <div class="compare-tools">
+      <p>Drag either model or use Rotate to turn both. Each is scaled to fit.</p>
+      <div role="group" aria-label="Both views">
+        <details class="rotate">
+  <summary>Rotate</summary>
+  <div>
+    <button data-orbit="left" aria-label="Rotate left">←</button>
+    <button data-orbit="up" aria-label="Tilt up">↑</button>
+    <button data-orbit="down" aria-label="Tilt down">↓</button>
+    <button data-orbit="right" aria-label="Rotate right">→</button>
+  </div>
+</details>
+
+        <div class="zoom-controls">
+          <button data-zoom="0.8333" aria-label="Zoom both out">−</button>
+          <button data-zoom="1.2" aria-label="Zoom both in">+</button>
+          <button data-reset>Reset view</button>
+        </div>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to switch examples and preview local files.</noscript>
+  </main>
+</body>
+</html>
