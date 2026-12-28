@@ -7,6 +7,7 @@ import { STATUS_STABLE } from "@/lib/constants";
 import { isAbsoluteLocalPath, readLocalTextFile, toLocalPath } from "@/lib/local-files";
 import { runUndoableEdit } from "@/lib/undo";
 import { isLocalNetworkHostname } from "@/server/net-security";
+import { screenshotSchema } from "@/lib/zodObjects";
 
 export const fromGeoJsonParameters = z.object({
   geojson: z
@@ -18,13 +19,14 @@ export const fromGeoJsonParameters = z.object({
     .string()
     .optional()
     .describe("Identifier of the geometry to import, such as geometry.robot, when the file holds several. Omit it when the file holds one."),
+  screenshot: screenshotSchema,
 });
 
 export const importToolDocs: IToolSpec[] = [
   {
     name: "from_geo_json",
     condition: { project: true, features: ["bone_rig"], method: () => !Blockbench.isWeb && bedrockCodec() !== undefined },
-    description: "Imports one Bedrock geometry (.geo.json) into the current project, which keeps its format (one with bones: Bedrock, GeckoLib, generic, ...), as one undoable edit, and returns a screenshot. Adds the bones with their cubes, locators and texture meshes; the texture size, box UV mode and item display transforms it sets are undone with it, while the project's visible bounds can only grow. If the active project changes while loading, the import is rejected without modifying the new project. URLs on this computer or a private network are refused; pass a file path instead.",
+    description: "Imports one Bedrock geometry (.geo.json) into the current project, which keeps its format (one with bones: Bedrock, GeckoLib, generic, ...), as one undoable edit, and returns how many bones and elements it added. Adds the bones with their cubes, locators and texture meshes; the texture size, box UV mode and item display transforms it sets are undone with it, while the project's visible bounds can only grow. If the active project changes while loading, the import is rejected without modifying the new project. URLs on this computer or a private network are refused; pass a file path instead.",
     annotations: {
       title: "Import GeoJSON",
       destructiveHint: true,
@@ -75,6 +77,12 @@ export async function readLimitedText(res: Response, limit: number, label: strin
     offset += chunk.byteLength;
   }
   return new TextDecoder().decode(bytes);
+}
+
+/** What an import added to the project. */
+export interface IImportCounts {
+  bones: number;
+  elements: number;
 }
 
 /** One geometry of a Bedrock geometry file, in the shape the codec's `parseGeometry` takes. */
@@ -187,7 +195,7 @@ export function selectGeometry(model: unknown, identifier?: string): IBedrockGeo
  * failed import) removes them; `uv_mode` and `display_slots` cover the texture
  * size, box UV mode and item display transforms it sets.
  */
-export function importGeoModel(geometry: IBedrockGeometry): void {
+export function importGeoModel(geometry: IBedrockGeometry): IImportCounts {
   const codec = bedrockCodec();
   const parse: unknown = codec ? Reflect.get(codec, "parseGeometry") : undefined;
   if (!codec || typeof parse !== "function") throw new Error("This Blockbench version does not expose the Bedrock geometry parser.");
@@ -213,25 +221,28 @@ export function importGeoModel(geometry: IBedrockGeometry): void {
       groups.push(...Group.all.filter((group) => !known.has(group)));
     }
   });
+  return { bones: groups.length, elements: elements.length };
 }
 
 export function registerImportTools() {
   createTool(importToolDocs[0].name, {
     ...importToolDocs[0],
-    async execute({ geojson, geometry }, context) {
+    async execute({ geojson, geometry, screenshot }, context) {
       const project = Project;
       const model = parseGeoJson(await readGeoJsonSource(geojson, context?.signal));
       if (!project || Project !== project) {
         throw new Error("The active project changed while loading geometry. Select the intended project and import again.");
       }
       context?.signal?.throwIfAborted();
-      importGeoModel(selectGeometry(model, geometry));
+      const selected = selectGeometry(model, geometry);
+      const added = importGeoModel(selected);
+      const text = `Imported ${selected.name || "the geometry"}: added ${added.bones} bone(s) and ${added.elements} element(s).`;
+      if (!screenshot) return text;
 
-      return new Promise((resolve, reject) => {
-        setTimeout(() => {
-          captureAppScreenshot().then(resolve).catch(reject);
-        }, 3000);
-      });
+      // Give Blockbench time to draw the new model before capturing the window.
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      const capture = await captureAppScreenshot();
+      return { ...capture, content: [{ type: "text" as const, text }, ...capture.content] };
     },
   }, importToolDocs[0].status);
 }

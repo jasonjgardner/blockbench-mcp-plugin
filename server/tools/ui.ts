@@ -1,10 +1,11 @@
 /// <reference types="three" />
 /// <reference types="blockbench-types" />
 import { z } from "zod";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { createTool, type IToolSpec } from "@/lib/factories";
 import { captureAppScreenshot } from "@/lib/util";
 import { SETTING_RISKY_EVAL_ENABLED, STATUS_EXPERIMENTAL, STATUS_STABLE } from "@/lib/constants";
-import { mouseButtonEnum, coordinateSchema } from "@/lib/zodObjects";
+import { mouseButtonEnum, coordinateSchema, screenshotSchema } from "@/lib/zodObjects";
 import { parseObjectJSON, toFormValues, toMouseEventInit } from "@/server/tools/ui/json-input";
 
 // ============================================================================
@@ -32,6 +33,7 @@ export const triggerActionParametersSchema = z.object({
     .string()
     .optional()
     .describe("JSON object of MouseEvent options, with optional event type (default click)."),
+  screenshot: screenshotSchema,
 });
 
 /** Parameters for risky eval */
@@ -71,6 +73,7 @@ export const dragParametersSchema = z
 export const emulateClicksParametersSchema = z.object({
   position: clickPositionSchema,
   drag: dragParametersSchema,
+  screenshot: screenshotSchema,
 });
 
 /** Parameters for filling a dialog */
@@ -106,7 +109,7 @@ function isRiskyEvalEnabled(): boolean {
 export const uiToolDocs: IToolSpec[] = [
   {
     name: "trigger_action",
-    description: "Triggers an available Blockbench Action and respects its condition. The native action owns Undo; only a newly opened dialog may be auto-confirmed.",
+    description: "Triggers an available Blockbench Action and respects its condition. The native action owns Undo; only a newly opened dialog may be auto-confirmed. Returns text, including any dialog left open.",
     annotations: {
       title: "Trigger Action",
       destructiveHint: true,
@@ -131,7 +134,7 @@ export const uiToolDocs: IToolSpec[] = [
   {
     name: "emulate_clicks",
     condition: () => !Blockbench.isWeb,
-    description: "Emulates clicks on the given interface elements.",
+    description: "Emulates a click or drag at a position in the Blockbench window. Returns text, including any dialog left open. Find positions with capture_app_screenshot.",
     annotations: {
       title: "Emulate Clicks",
       destructiveHint: true,
@@ -178,8 +181,22 @@ const RELEASE_EVENT = { left: "click", right: "contextmenu" } as const satisfies
 /** Returned by `risky_eval` when evaluated code yields `undefined`. */
 const NO_RESULT_MESSAGE = "(Code executed successfully, but no result was returned.)";
 
+/** Text result naming the dialog left open, with an app capture appended on request. */
+async function describeOutcome(summary: string, screenshot: boolean): Promise<string | CallToolResult> {
+  const open = Dialog.open;
+  const text = open ? `${summary} Dialog "${open.id}" is open.` : summary;
+  if (!screenshot) return text;
+  try {
+    const capture = await captureAppScreenshot();
+    return { ...capture, content: [{ type: "text", text }, ...capture.content] };
+  } catch (error) {
+    // The interaction already happened, so a failed capture must not read as a failed call.
+    return `${text} The app screenshot failed: ${error}`;
+  }
+}
+
 /** Triggers a native Action, auto-confirming only a dialog the Action itself opened. */
-async function triggerAction({ action, confirmEvent, confirmDialog }: z.infer<typeof triggerActionParametersSchema>) {
+async function triggerAction({ action, confirmEvent, confirmDialog, screenshot }: z.infer<typeof triggerActionParametersSchema>) {
   const eventOptions = confirmEvent ? parseObjectJSON(confirmEvent, "confirmEvent") : {};
   if (!Object.hasOwn(BarItems, action)) {
     throw new Error(`Action "${action}" not found.`);
@@ -196,9 +213,7 @@ async function triggerAction({ action, confirmEvent, confirmDialog }: z.infer<ty
     opened.confirm();
   }
 
-  return captureAppScreenshot().catch(
-    (error: unknown) => `Action "${action}" executed, but failed to capture app screenshot: ${error}`
-  );
+  return describeOutcome(`Triggered action "${action}".`, screenshot);
 }
 
 /** Reply for code that ran but returned something JSON cannot encode; callers must not run it again. */
@@ -232,8 +247,8 @@ async function evaluateCode({ code }: z.infer<typeof riskyEvalParametersSchema>)
   return json ?? executedWithoutJson(`a ${typeof result} has no JSON form`);
 }
 
-/** Dispatches a press and release, or a press/move/release drag, then captures the app. */
-async function emulateClicks({ position, drag }: z.infer<typeof emulateClicksParametersSchema>) {
+/** Dispatches a press and release, or a press/move/release drag. */
+async function emulateClicks({ position, drag, screenshot }: z.infer<typeof emulateClicksParametersSchema>) {
   const { x, y, button } = position;
   const target = document.elementFromPoint(x, y);
   if (!target) throw new Error("No interface element exists at the requested position.");
@@ -252,13 +267,13 @@ async function emulateClicks({ position, drag }: z.infer<typeof emulateClicksPar
   if (!drag) {
     dispatch(target, "mouseup", position);
     dispatch(target, RELEASE_EVENT[button], position);
-    return await captureAppScreenshot();
+    return describeOutcome(`Clicked the ${button} button at (${x}, ${y}).`, screenshot);
   }
   const destination = document.elementFromPoint(drag.to.x, drag.to.y) ?? target;
   dispatch(destination, "mousemove", drag.to, true);
   await new Promise(resolve => setTimeout(resolve, drag.duration));
   dispatch(destination, "mouseup", drag.to);
-  return await captureAppScreenshot();
+  return describeOutcome(`Dragged from (${x}, ${y}) to (${drag.to.x}, ${drag.to.y}).`, screenshot);
 }
 
 /** Fills known fields of the open (or topmost) dialog, then confirms or cancels it. */

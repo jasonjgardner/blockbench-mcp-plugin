@@ -62,7 +62,7 @@ beforeAll(async () => {
   tools = await loadToolDefinitions({
     entries: ["server/tools/import.ts"],
     register: ["registerImportTools"],
-    shims: { "lib/util.ts": 'export async function captureAppScreenshot() { return "screenshot"; }' },
+    shims: { "lib/util.ts": 'export async function captureAppScreenshot() { return { content: [{ type: "image", data: "AA==", mimeType: "image/png" }] }; }' },
   });
 });
 
@@ -157,9 +157,9 @@ describe("from_geo_json project identity", () => {
     expect(scene.elements).toEqual([{ name: "existing" }]);
   });
 
-  test("imports into the unchanged project and preserves the screenshot result", async () => {
+  test("imports into the unchanged project and reports what it added, without a screenshot", async () => {
     nextResponse = () => new Response(JSON.stringify({ "minecraft:geometry": [robot] }));
-    expect(await tools.call("from_geo_json", { geojson: "https://example.com/robot.geo.json" })).toBe("screenshot");
+    expect(await tools.call("from_geo_json", { geojson: "https://example.com/robot.geo.json" })).toBe("Imported geometry.robot: added 1 bone(s) and 1 element(s).");
     expect(parses).toHaveLength(1);
     expect(undo.finishes).toBe(1);
   });
