@@ -1,0 +1,56 @@
+#inspect {
+  transition: background-color .28s;
+  .scene-copy > div { container: gallery / inline-size; }
+  .model-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(1.3rem, 3.5cqi, 2.4rem);
+    margin-bottom: clamp(1rem, 3svh, 2.5rem);
+    button {
+      min-height: 2.75rem;
+      font-size: clamp(.95rem, 4.5cqi, 1.3rem);
+      border-bottom: 2px solid transparent;
+      color: color-mix(in srgb, currentColor 82%, transparent);
+    }
+    [aria-pressed=true], button:hover { border-color: currentColor; color: inherit; }
+  }
+  h2 { font-size: clamp(2.6rem, 16cqi, 7rem); }
+  .model-description { font-size: clamp(1rem, 4.15cqi, 1.4rem); max-width: 34ch; }
+  .model-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem 1.6rem;
+    font-size: clamp(.88rem, 3.85cqi, 1.1rem);
+    .underlined { padding-block: .55rem; }
+  }
+}
+@container gallery (max-width: 22rem) {
+  #inspect .model-actions { column-gap: 1rem; }
+}
+@media (max-width: 48rem), (max-height: 44rem) {
+  #inspect {
+    .model-picker { margin-bottom: .75rem; }
+    h2 { font-size: clamp(2.25rem, 6svh, 3.25rem); }
+    .model-description { margin-top: .6rem; font-size: 1rem; }
+    .finishes { margin-block: 1.35rem .5rem; }
+    .model-actions { font-size: .9rem; }
+  }
+}
+@media (max-width: 48rem) and (max-aspect-ratio: 5/4) {
+  #inspect .viewer { height: clamp(9rem, 100svh - 29rem, min(72vw, 43svh)); }
+}
+@media (max-height: 32rem), (max-width: 22rem) {
+  #inspect .model-description { display: none; }
+  #inspect .model-picker { margin-bottom: .45rem; }
+  #inspect .finishes { margin-block: .8rem .4rem; }
+  #inspect .model-actions { gap: .1rem .8rem; font-size: .84rem; }
+  #inspect .model-actions .underlined { padding-block: .35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #inspect { transition: none; }
+}
+
+@media (pointer: coarse) {
+  #inspect .model-actions .underlined { min-height: 44px; }
+}

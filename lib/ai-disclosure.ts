@@ -25,6 +25,7 @@
  */
 import { AI_AGENTS_PROPERTY, AI_USED_PROPERTY, SETTING_DISCLOSE_AI_USAGE } from "@/lib/constants";
 import { sessionManager } from "@/lib/sessions";
+import { mergeAgents, sanitizeAgentName, UNKNOWN_AGENT } from "./agent-names";
 
 /** Disclosure fields on a `ModelProject`; the host class carries no static typing for plugin properties. */
 export interface IAiDisclosureFields {
@@ -33,16 +34,10 @@ export interface IAiDisclosureFields {
   saved?: boolean;
 }
 
-/** Fallback client label when the MCP session never identified itself during `initialize`. */
-export const UNKNOWN_AGENT = "Unknown MCP client";
+export { MAX_AGENT_NAME_LENGTH, mergeAgents, parseAgents, sanitizeAgentName, UNKNOWN_AGENT } from "./agent-names";
 
 /** DOM event dispatched on `document` after a project gains or extends its AI usage stamp. */
 export const AI_USAGE_CHANGED = "mcp:ai-usage-changed";
-
-/** Client names come from the network, so they are bounded before reaching project files. */
-export const MAX_AGENT_NAME_LENGTH = 64;
-
-const AGENT_SEPARATOR = ", ";
 
 /** Blockbench events consumed while tracking tool writes. */
 const HOST_EVENTS = ["init_edit", "finish_edit", "new_project"] as const;
@@ -61,28 +56,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function isDisclosureEnabled(): boolean {
   if (typeof Settings === "undefined") return false;
   return Settings.get(SETTING_DISCLOSE_AI_USAGE) === true;
-}
-
-/**
- * Normalises a client-supplied name: control characters and the list
- * separator become spaces, whitespace collapses, and the length is capped.
- * Returns `undefined` when nothing printable remains.
- */
-export function sanitizeAgentName(raw: string | undefined): string | undefined {
-  const cleaned = raw?.replace(/[\p{C},]/gu, " ").replace(/\s+/g, " ").trim().slice(0, MAX_AGENT_NAME_LENGTH).trim();
-  return cleaned || undefined;
-}
-
-/** Splits a stored `ai_agents` value into trimmed, non-empty names. */
-export function parseAgents(list: string | undefined): readonly string[] {
-  if (!list) return [];
-  return list.split(",").map(name => name.trim()).filter(name => name.length > 0);
-}
-
-/** Unions `added` into an existing `ai_agents` value, preserving first-seen order. */
-export function mergeAgents(existing: string | undefined, added: Iterable<string>): string {
-  const names = [...parseAgents(existing), ...[...added].flatMap(name => sanitizeAgentName(name) ?? [])];
-  return [...new Set(names)].join(AGENT_SEPARATOR);
 }
 
 /**

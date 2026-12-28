@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  {{compareMetadata}}
+  {{favicon}}
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=inter:400,500,600|ibm-plex-mono:400,500&amp;display=swap">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./compare.css">
+  <script type="module" src="./comparison.ts"></script>
+</head>
+<body>
+  <a class="skip" href="#compare">Skip to comparison</a>
+  {{nav}}
+  <main class="comparison wrap" id="compare" tabindex="-1">
+    <header>
+      <h1>Compare AI outputs</h1>
+      <a class="viewer-link" href="./#inspect"><span aria-hidden="true">←</span> 3D viewer</a>
+    </header>
+    <div class="brief">
+      <div class="brief-heading">
+        <select id="example" aria-label="Comparison example">{{comparisonOptions}}</select>
+        <button class="copy-prompt">Copy prompt</button>
+      </div>
+      <p>Give both AI models the same prompt with AI disclosure on. Open the two .bbmodel files below. Your files stay in this tab.</p>
+      <details>
+        <summary>View prompt</summary>
+        <p id="run-prompt">{{defaultPrompt}}</p>
+      </details>
+      <span class="prompt-status" role="status"></span>
+    </div>
+    <div class="run-pair">{{runs}}</div>
+    <div class="compare-tools">
+      <p>Drag either model or use Rotate to turn both. Each is scaled to fit.</p>
+      <div role="group" aria-label="Both views">
+        {{rotate}}
+        <div class="zoom-controls">
+          <button data-zoom="0.8333" aria-label="Zoom both out">−</button>
+          <button data-zoom="1.2" aria-label="Zoom both in">+</button>
+          <button data-reset>Reset view</button>
+        </div>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to switch examples and preview local files.</noscript>
+  </main>
+</body>
+</html>
