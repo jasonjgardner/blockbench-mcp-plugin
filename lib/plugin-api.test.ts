@@ -331,5 +331,5 @@ test("the API object is frozen and reports the plugin version", () => {
   expect(Object.isFrozen(api)).toBe(true);
   expect(typeof api.version).toBe("string");
   expect(api.z).toBe(z);
-  expect(api.createJsonResult({ a: 1 })).toEqual({ content: [{ type: "text", text: JSON.stringify({ a: 1 }, null, 2) }], structuredContent: { a: 1 } });
+  expect(api.createJsonResult({ a: 1 })).toEqual({ content: [{ type: "text", text: JSON.stringify({ a: 1 }) }], structuredContent: { a: 1 } });
 });

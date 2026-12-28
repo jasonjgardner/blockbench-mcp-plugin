@@ -269,9 +269,7 @@ export function registerDisplayTools() {
               note: displaySlot
                 ? undefined
                 : "Slot is not set; it exports at the default identity transform.",
-            },
-            null,
-            2
+            }
           );
         }
 
@@ -285,9 +283,7 @@ export function registerDisplayTools() {
             format_supports_display: Boolean(Format?.display_mode),
             populated_count: slots.length,
             slots,
-          },
-          null,
-          2
+          }
         );
       },
     },
@@ -352,9 +348,7 @@ export function registerDisplayTools() {
             transform,
             // bedrock_block slots export to Bedrock's item_display_transforms, which the Java limits do not govern.
             warnings: Format?.id === "bedrock_block" ? [] : javaDisplayWarnings(slot, transform),
-          },
-          null,
-          2
+          }
         );
       },
     },

@@ -118,7 +118,7 @@ export function registerProjectTools(): void {
       };
       return {
         content: [
-          { type: "text", text: JSON.stringify(summary, null, 2) },
+          { type: "text", text: JSON.stringify(summary) },
           { type: "resource_link", ...getProjectFileResource(Project) },
         ],
         structuredContent: summary,

@@ -653,9 +653,7 @@ export function registerElementTools() {
           counts,
           truncated_at_max_depth: truncated.length ? truncated : undefined,
           roots,
-        },
-        null,
-        2
+        }
       );
     },
   }, elementToolDocs[2].status);
@@ -756,9 +754,7 @@ export function registerElementTools() {
           count: matches.length,
           truncated: matches.length >= limit,
           matches,
-        },
-        null,
-        2
+        }
       );
     },
   }, elementToolDocs[5].status);
@@ -811,9 +807,7 @@ export function registerElementTools() {
           selected: selectable.length,
           ...(selectable.length < targets.length && { skipped_locked: targets.length - selectable.length }),
           parent_group: parentScope?.name ?? null,
-        },
-        null,
-        2
+        }
       );
     },
   }, elementToolDocs[6].status);
@@ -865,9 +859,7 @@ export function registerElementTools() {
           texture: { uuid: tex.uuid, name: tex.name },
           count: matches.length,
           matches,
-        },
-        null,
-        2
+        }
       );
     },
   }, elementToolDocs[7].status);
@@ -914,9 +906,7 @@ export function registerElementTools() {
           meshes,
           groups,
           active_texture: activeTexture,
-        },
-        null,
-        2
+        }
       );
     },
   }, elementToolDocs[8].status);

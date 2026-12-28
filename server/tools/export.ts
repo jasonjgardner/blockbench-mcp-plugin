@@ -176,9 +176,7 @@ export function registerExportTools(): void {
           current_format_codec: currentFormatCodecId ?? null,
           count: filtered.length,
           codecs: filtered.sort((a, b) => a.id.localeCompare(b.id)),
-        },
-        null,
-        2
+        }
       );
     },
   }, exportToolDocs[0].status);
@@ -318,7 +316,7 @@ export function registerExportTools(): void {
         : [];
       return {
         content: [
-          { type: "text", text: JSON.stringify(metadata, null, 2) },
+          { type: "text", text: JSON.stringify(metadata) },
           ...(embedded ? [embedded] : []),
           ...projectLink,
         ],

@@ -657,7 +657,7 @@ export function registerTextureTools(): void {
         };
       });
 
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(result);
     },
   }, textureToolDocs[7].status);
 
@@ -698,7 +698,7 @@ export function registerTextureTools(): void {
         texture_set_json: textureSetJson,
       };
 
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(result);
     },
   }, textureToolDocs[8].status);
 

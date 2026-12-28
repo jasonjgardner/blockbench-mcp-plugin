@@ -216,7 +216,7 @@ export function registerCameraTools() {
       if (!screenshot) return createJsonResult(result);
       const image = await applyImageOutput(frame, { max_size, format });
       return {
-        content: [...image.content, { type: "text", text: JSON.stringify(result, null, 2) }],
+        content: [...image.content, { type: "text", text: JSON.stringify(result) }],
         structuredContent: result,
       };
     },

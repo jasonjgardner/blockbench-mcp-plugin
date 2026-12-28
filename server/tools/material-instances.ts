@@ -188,7 +188,7 @@ export function registerMaterialInstanceTools() {
             uuid: cube.uuid,
           },
           faces: result,
-        }, null, 2);
+        });
       },
     },
     materialInstanceToolDocs[0].status
@@ -275,7 +275,7 @@ export function registerMaterialInstanceTools() {
         return JSON.stringify({
           total_unique_instances: materialInstances.length,
           material_instances: materialInstances,
-        }, null, 2);
+        });
       },
     },
     materialInstanceToolDocs[2].status
