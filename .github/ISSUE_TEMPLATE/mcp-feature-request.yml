@@ -1,5 +1,5 @@
 name: MCP Feature Request
-description: Request a new MCP tool, resource, or prompt for the Blockbench MCP plugin
+description: Request a new MCP tool or resource for the Blockbench MCP plugin
 title: "[Feature] "
 labels: ["enhancement", "mcp-feature"]
 body:
@@ -8,7 +8,7 @@ body:
       value: |
         ## MCP Feature Request
 
-        This template helps you request new MCP features in a format that can be directly used by AI agents to implement the feature. Please fill out all relevant sections as completely as possible.
+        Use this form for tools and resources. For workflow guidance, request an [agent skill](https://github.com/jasonjgardner/blockbench-mcp-project/issues). The built-in prompts are deprecated.
 
   - type: dropdown
     id: feature-type
@@ -18,7 +18,6 @@ body:
       options:
         - Tool (action that modifies or queries Blockbench)
         - Resource (read-only data endpoint)
-        - Prompt (reusable prompt template)
     validations:
       required: true
 
@@ -35,7 +34,7 @@ body:
     id: description
     attributes:
       label: Description
-      description: A clear, concise description of what this feature should do. This will become the tool/resource/prompt description.
+      description: A clear, concise description of what this feature should do. This will become the tool or resource description.
       placeholder: "Creates a new cube at the specified position with the given dimensions..."
     validations:
       required: true

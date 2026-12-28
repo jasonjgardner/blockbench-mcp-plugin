@@ -35,7 +35,7 @@ import { registerValidatorResources } from "@/server/resources/validator";
 import { registerGeckolibTools } from "@/server/tools/geckolib";
 import { registerHytaleTools } from "@/server/tools/hytale";
 import { registerHytaleResources } from "@/server/resources/hytale";
-import { registerHytalePrompts } from "@/server/prompts/hytale";
+import { registerLegacyPrompts } from "@/server/prompts";
 
 // All registration functions - MUST be used to prevent tree-shaking
 const registrationFunctions = [
@@ -66,17 +66,16 @@ const registrationFunctions = [
 ];
 
 // Optional integration registrations: GeckoLib and Hytale tools always register
-// definitions so availability can follow later plugin load/unload; resources and
-// prompts retain their own registration rules.
+// definitions so availability can follow later plugin load/unload.
 const optionalRegistrationFunctions = [
   registerGeckolibTools,
   registerHytaleTools,
   registerHytaleResources,
-  registerHytalePrompts,
 ];
 
 // Register all core tools immediately when this module loads
 registrationFunctions.forEach(register => register());
+registerLegacyPrompts();
 
 // Register optional plugin integrations according to their lifecycle rules.
 optionalRegistrationFunctions.forEach(register => register());

@@ -48,14 +48,6 @@ export function settingsSetup() {
       category,
       icon: "webhook",
     }),
-    new Setting("mcp_prompt_cdn_enabled", {
-      name: tl("mcp.settings.prompt_cdn_name"),
-      description: tl("mcp.settings.prompt_cdn_desc"),
-      type: "toggle",
-      value: true,
-      category,
-      icon: "cloud_download",
-    }),
     new Setting("mcp_skill_cdn_enabled", {
       name: tl("mcp.settings.skill_cdn_name"),
       description: tl("mcp.settings.skill_cdn_desc"),

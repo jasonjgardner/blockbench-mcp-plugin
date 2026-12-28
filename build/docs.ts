@@ -1,4 +1,3 @@
-import { zodToJsonSchema } from "zod-to-json-schema";
 import { z } from "zod";
 import { toolManifest, promptDocs, resourceDocs } from "./docs-manifest";
 import type { IToolSpec, IPromptSpec, IResourceSpec } from "@/lib/factories";
@@ -25,6 +24,7 @@ interface IToolDocEntry {
 }
 
 interface IPromptDocEntry {
+  deprecated?: boolean;
   name: string;
   title: string;
   description: string;
@@ -53,13 +53,12 @@ interface IDocOutput {
 
 function convertSchema(name: string, schema: z.ZodType): object {
   try {
-    // @ts-ignore Deep type instantiation
-    return zodToJsonSchema(schema, {
-      name,
-      $refStrategy: "none",
-      errorMessages: true,
-      markdownDescription: true,
+    const { $schema, ...definition } = z.toJSONSchema(schema, {
+      target: "draft-07",
+      io: "input",
+      unrepresentable: "any",
     });
+    return { $ref: "#/definitions/" + name, definitions: { [name]: definition }, $schema };
   } catch (err) {
     console.warn(`Warning: Failed to convert schema for "${name}":`, err);
     return { type: "object", description: "Schema conversion failed" };
@@ -89,6 +88,7 @@ function convertPromptSpec(spec: IPromptSpec): IPromptDocEntry {
     title: spec.title ?? spec.name,
     description: spec.description,
     status: spec.status,
+    deprecated: spec.deprecated,
     arguments: spec.argsSchema ? convertSchema(spec.name, spec.argsSchema) : null,
   };
 }
@@ -246,7 +246,7 @@ function renderPromptCard(prompt: IPromptDocEntry): string {
   return `<div class="card">
       <div class="card-header">
         <h3 class="card-name">${prompt.name}</h3>
-        <div class="card-badges">${statusBadge(prompt.status)}</div>
+        <div class="card-badges">${statusBadge(prompt.deprecated ? "deprecated" : prompt.status)}</div>
       </div>
       ${prompt.title !== prompt.name ? `<p class="card-title">${escapeHtml(prompt.title)}</p>` : ""}
       <p class="card-desc">${escapeHtml(prompt.description)}</p>
@@ -343,6 +343,7 @@ async function generateHtml(data: IDocOutput): Promise<string> {
 
       <section id="prompts" class="doc-section">
         <h2 class="section-title">Prompts</h2>
+        <p>These prompts are deprecated. Discover agent skills through MCP Skills or use <code>resources/list</code> and <code>resources/read</code> with the advertised <code>skill://</code> URIs.</p>
         ${data.prompts.map(renderPromptCard).join("\n")}
       </section>
 

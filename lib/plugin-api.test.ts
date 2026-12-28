@@ -257,8 +257,10 @@ test("registerTool rejects invalid names, clashes, non-zod parameters, and missi
 
 test("accepts a schema from another zod instance by duck typing", async () => {
   const api = installPluginApi();
-  // A schema object from a second bundled zod has the same shape but a different class identity.
-  const foreign = Object.assign(Object.create(null), z.object({ n: z.number() }));
+  // The CommonJS entry point loads a separate copy from the ESM import above.
+  const { z: other } = require("zod") as typeof import("zod");
+  expect(other.ZodObject).not.toBe(z.ZodObject);
+  const foreign = other.object({ n: other.number() });
   api.registerTool({ name: "foreign_schema", description: "Uses a foreign schema.", parameters: foreign, execute: ({ n }: { n: number }) => String(n * 2) });
   expect(await executeText("foreign_schema", { n: 21 })).toBe("42");
 });

@@ -5,7 +5,7 @@ type Repeat3<T> = [T, T, T];
 type Repeat4<T> = [T, T, T, T];
 
 /** A fixed-length array schema with tuple-shaped input and output types. */
-export interface IFixedArraySchema<T extends unknown[], I extends unknown[]> extends z.ZodType<T, z.ZodTypeDef, I> {}
+export interface IFixedArraySchema<T extends unknown[], I extends unknown[]> extends z.ZodType<T, I> {}
 
 /**
  * Creates a homogeneous fixed-length array without publishing draft-07 tuple syntax.

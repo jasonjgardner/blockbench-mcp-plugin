@@ -39,7 +39,7 @@ describe("desktop release gate", () => {
     const production = { plugin: { version: expected.version, build_id: expected.buildId, build_mode: "production" }, blockbench: passingEvidence().blockbench };
     expect(desktopReleaseCapabilitiesSchema.safeParse(production).success).toBe(true);
     expect(desktopReleaseCapabilitiesSchema.safeParse({ ...production, plugin: { ...production.plugin, build_mode: "development" } }).success).toBe(false);
-    expect(() => validateDesktopEvidence({ ...passingEvidence(), build_mode: "development" }, expected)).toThrow(schemaFailure('Invalid literal value, expected "production"'));
+    expect(() => validateDesktopEvidence({ ...passingEvidence(), build_mode: "development" }, expected)).toThrow(schemaFailure('Invalid input: expected "production"'));
   });
   test("accepts a passing record matching the source and version tag", () => {
     expect(validateDesktopEvidence(passingEvidence(), expected).build_id).toBe(expected.buildId);
@@ -61,8 +61,8 @@ describe("desktop release gate", () => {
     const evidence = passingEvidence();
     expect(() => validateDesktopEvidence({ ...evidence, suites: evidence.suites.slice(1) }, expected)).toThrow("exactly");
     expect(() => validateDesktopEvidence({ ...evidence, suites: [...evidence.suites, evidence.suites[0]] }, expected)).toThrow("exactly");
-    expect(() => validateDesktopEvidence({ ...evidence, suites: evidence.suites.map(suite => ({ ...suite, checks: [] })) }, expected)).toThrow(schemaFailure("Array must contain at least 1 element(s)"));
-    expect(() => validateDesktopEvidence({ ...evidence, suites: evidence.suites.map(suite => ({ ...suite, status: "failed" })) }, expected)).toThrow(schemaFailure('Invalid literal value, expected "passed"'));
+    expect(() => validateDesktopEvidence({ ...evidence, suites: evidence.suites.map(suite => ({ ...suite, checks: [] })) }, expected)).toThrow(schemaFailure("Too small: expected array to have >=1 items"));
+    expect(() => validateDesktopEvidence({ ...evidence, suites: evidence.suites.map(suite => ({ ...suite, status: "failed" })) }, expected)).toThrow(schemaFailure('Invalid input: expected "passed"'));
   });
   test("rejects reversed timestamps", () => {
     expect(() => validateDesktopEvidence({ ...passingEvidence(), completed_at: "2026-09-11T12:00:00.000Z" }, expected)).toThrow("precedes");

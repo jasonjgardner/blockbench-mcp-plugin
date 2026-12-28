@@ -89,6 +89,13 @@ export const textFileLoaderPlugin: BunPlugin = {
 export const blockbenchCompatPlugin: BunPlugin = {
   name: "blockbench-compat",
   setup(build) {
+    // Exposing MCP.z keeps both Zod locale namespaces alive. Export only
+    // Zod's default English validator messages from their shared index.
+    build.onLoad({ filter: /[\\/]zod[\\/]v4[\\/]locales[\\/]index\.js$/ }, () => ({
+      contents: 'export { default as en } from "./en.js";',
+      loader: "js",
+    }));
+
     build.onResolve({ filter: /^process$/ }, (args) => {
       return { path: args.path, namespace: "blockbench-compat" };
     });
@@ -225,3 +232,15 @@ export { getRequestListener };
     });
   },
 };
+
+export const desktopBundle = {
+  target: "node",
+  format: "cjs",
+  // The desktop renderer serves HTTP. Select the SDK's smaller browser JSON
+  // Schema validator while keeping Node built-ins. Its stdio shim is a stub,
+  // so the headless CLI must keep using its separate Bun build.
+  conditions: ["browser"],
+  // Drop the Bun-only skill cache lookup and its absolute build machine path.
+  define: { Bun: "undefined" },
+  plugins: [blockbenchCompatPlugin, textFileLoaderPlugin],
+} satisfies Partial<Bun.BuildConfig>;

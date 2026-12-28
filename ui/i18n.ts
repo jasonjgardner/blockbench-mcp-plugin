@@ -15,7 +15,7 @@ const en: Record<string, string> = {
   "mcp.panel.server": "Server",
   "mcp.panel.tools": "Tools",
   "mcp.panel.resources": "Resources",
-  "mcp.panel.prompts": "Prompts",
+  "mcp.panel.prompts": "Prompts (deprecated)",
 
   // Sessions section
   "mcp.sessions.no_clients": "No clients connected",
@@ -64,10 +64,8 @@ const en: Record<string, string> = {
   "mcp.settings.host_desc": "Address the MCP server listens on. \"localhost\" (default) accepts connections from this computer only. Use 0.0.0.0 or :: only if other computers must connect: anyone who can reach the port can then control Blockbench. Reload the plugin to apply.",
   "mcp.settings.endpoint_name": "MCP Server Endpoint",
   "mcp.settings.endpoint_desc": "Endpoint for the MCP server.",
-  "mcp.settings.prompt_cdn_name": "Enable Prompt CDN",
-  "mcp.settings.prompt_cdn_desc": "Prompts ship with the plugin. Only when a build lacks the prompts of its version, fetch them from the jsDelivr CDN on plugin load. Disable to use only cached prompts.",
   "mcp.settings.skill_cdn_name": "Enable Skill CDN",
-  "mcp.settings.skill_cdn_desc": "Allow Blockbench to download a skill file from jsDelivr only when an MCP client requests it and no verified local copy is available.",
+  "mcp.settings.skill_cdn_desc": "If a requested skill file is missing locally, download it from jsDelivr. If delivery fails, try GitHub at the same pinned commit.",
   "mcp.settings.session_timeout_name": "Session Inactivity Timeout (minutes)",
   "mcp.settings.session_timeout_desc": "Disconnect MCP sessions after this many minutes of inactivity. Lower values free resources faster; higher values tolerate idle clients.",
   "mcp.settings.sse_heartbeat_name": "SSE Heartbeat Interval (seconds)",
@@ -137,7 +135,7 @@ const de: Record<string, string> = {
   "mcp.panel.server": "Server",
   "mcp.panel.tools": "Werkzeuge",
   "mcp.panel.resources": "Ressourcen",
-  "mcp.panel.prompts": "Prompts",
+  "mcp.panel.prompts": "Prompts (veraltet)",
 
   // Sessions section
   "mcp.sessions.no_clients": "Keine Clients verbunden",
@@ -186,10 +184,8 @@ const de: Record<string, string> = {
   "mcp.settings.host_desc": "Adresse, auf der der MCP-Server lauscht. \"localhost\" (Standard) nimmt nur Verbindungen von diesem Computer an. Verwende 0.0.0.0 oder :: nur, wenn sich andere Computer verbinden müssen: Wer den Port erreicht, kann dann Blockbench steuern. Zum Übernehmen das Plugin neu laden.",
   "mcp.settings.endpoint_name": "MCP Server Endpunkt",
   "mcp.settings.endpoint_desc": "Endpunkt für den MCP-Server.",
-  "mcp.settings.prompt_cdn_name": "Prompt-CDN aktivieren",
-  "mcp.settings.prompt_cdn_desc": "Prompts sind im Plugin enthalten. Nur wenn einem Build die Prompts seiner Version fehlen, werden sie beim Laden des Plugins vom jsDelivr-CDN abgerufen. Deaktivieren, um nur zwischengespeicherte Prompts zu verwenden.",
   "mcp.settings.skill_cdn_name": "Skill-CDN aktivieren",
-  "mcp.settings.skill_cdn_desc": "Blockbench darf eine Skill-Datei nur dann von jsDelivr herunterladen, wenn ein MCP-Client sie anfordert und keine verifizierte lokale Kopie verfügbar ist.",
+  "mcp.settings.skill_cdn_desc": "Angeforderte Skill-Dateien, die im lokalen Cache fehlen, von jsDelivr herunterladen. Falls der Download fehlschlägt, denselben Commit auf GitHub verwenden.",
   "mcp.settings.session_timeout_name": "Sitzungs-Inaktivitäts-Timeout (Minuten)",
   "mcp.settings.session_timeout_desc": "MCP-Sitzungen nach dieser Anzahl von Minuten Inaktivität trennen. Niedrigere Werte geben Ressourcen schneller frei; höhere Werte tolerieren inaktive Clients.",
   "mcp.settings.sse_heartbeat_name": "SSE-Heartbeat-Intervall (Sekunden)",
@@ -240,7 +236,7 @@ const ja: Record<string, string> = {
   "mcp.panel.server": "サーバー",
   "mcp.panel.tools": "ツール",
   "mcp.panel.resources": "リソース",
-  "mcp.panel.prompts": "プロンプト",
+  "mcp.panel.prompts": "プロンプト（非推奨）",
 
   // Sessions section
   "mcp.sessions.no_clients": "クライアントが接続されていません",
@@ -289,10 +285,8 @@ const ja: Record<string, string> = {
   "mcp.settings.host_desc": "MCPサーバーが待ち受けるアドレス。\"localhost\"（既定）はこのコンピューターからの接続のみを受け付けます。他のコンピューターから接続する必要がある場合のみ 0.0.0.0 または :: を使用してください。ポートに到達できる誰もがBlockbenchを操作できるようになります。反映するにはプラグインを再読み込みしてください。",
   "mcp.settings.endpoint_name": "MCPサーバーエンドポイント",
   "mcp.settings.endpoint_desc": "MCPサーバーのエンドポイント。",
-  "mcp.settings.prompt_cdn_name": "プロンプトCDNを有効化",
-  "mcp.settings.prompt_cdn_desc": "プロンプトはプラグインに同梱されています。ビルドにそのバージョンのプロンプトがない場合のみ、プラグイン読み込み時にjsDelivr CDNから取得します。無効にするとキャッシュされたプロンプトのみ使用します。",
   "mcp.settings.skill_cdn_name": "スキルCDNを有効化",
-  "mcp.settings.skill_cdn_desc": "MCPクライアントがスキルファイルを要求し、検証済みのローカルコピーがない場合にのみ、Blockbench がそのファイルを jsDelivr からダウンロードできるようにします。",
+  "mcp.settings.skill_cdn_desc": "要求されたスキルファイルがローカルキャッシュにない場合は jsDelivr からダウンロードします。失敗した場合は GitHub の同じコミットから取得します。",
   "mcp.settings.session_timeout_name": "セッション非アクティブタイムアウト (分)",
   "mcp.settings.session_timeout_desc": "この分数の非アクティブ後にMCPセッションを切断します。値が小さいほどリソースを早く解放し、大きいほどアイドルクライアントを許容します。",
   "mcp.settings.sse_heartbeat_name": "SSEハートビート間隔 (秒)",
@@ -343,7 +337,7 @@ const zh: Record<string, string> = {
   "mcp.panel.server": "服务器",
   "mcp.panel.tools": "工具",
   "mcp.panel.resources": "资源",
-  "mcp.panel.prompts": "提示词",
+  "mcp.panel.prompts": "提示词（已弃用）",
 
   // Sessions section
   "mcp.sessions.no_clients": "没有客户端连接",
@@ -392,10 +386,8 @@ const zh: Record<string, string> = {
   "mcp.settings.host_desc": "MCP服务器监听的地址。\"localhost\"（默认）只接受来自本机的连接。仅在其他计算机必须连接时才使用 0.0.0.0 或 ::：届时任何能访问该端口的人都可以控制Blockbench。重新加载插件后生效。",
   "mcp.settings.endpoint_name": "MCP服务器端点",
   "mcp.settings.endpoint_desc": "MCP服务器的端点。",
-  "mcp.settings.prompt_cdn_name": "启用提示词CDN",
-  "mcp.settings.prompt_cdn_desc": "提示词已随插件打包。仅当构建缺少其版本的提示词时，才会在插件加载时从 jsDelivr CDN 获取。禁用后仅使用缓存的提示词。",
   "mcp.settings.skill_cdn_name": "启用技能CDN",
-  "mcp.settings.skill_cdn_desc": "仅当 MCP 客户端请求某个技能文件且本地没有已验证的副本时，才允许 Blockbench 从 jsDelivr 下载该文件。",
+  "mcp.settings.skill_cdn_desc": "当请求的技能文件不在本地缓存中时，从 jsDelivr 下载。如果下载失败，则从 GitHub 的同一提交获取。",
   "mcp.settings.session_timeout_name": "会话非活动超时（分钟）",
   "mcp.settings.session_timeout_desc": "在非活动指定分钟数后断开 MCP 会话。较低的值更快释放资源；较高的值容忍空闲客户端。",
   "mcp.settings.sse_heartbeat_name": "SSE 心跳间隔（秒）",

@@ -9,6 +9,7 @@ const reviewSchema = z.object({
   reviewer: z.string().trim().min(1),
   reviewedAt: z.string().datetime(),
   dimensions: z.record(
+    z.string(),
     z.object({
       score: z.number().int().min(0).max(4),
       evidence: z.array(z.string().min(1)).min(1),

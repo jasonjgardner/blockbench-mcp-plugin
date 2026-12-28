@@ -27,27 +27,25 @@
     "release:smoke": "bun run build/desktop-smoke.ts",
     "release:verify": "bun run build/verify-desktop.ts",
     "release:tag": "bun run build/release-tag.ts",
-    "prompts:build": "bun run ./build/generate-manifest.ts",
     "skills:check": "bun run build/skills.ts check",
     "skills:sync": "bun run build/skills.ts sync",
     "skills:cache": "bun run build/skills.ts cache",
-    "dev": "bun run prompts:build && bun run skills:check && bun run ./build --sourcemap",
-    "dev:watch": "bun run prompts:build && bun run dev --watch",
-    "build": "bun run prompts:build && bun run skills:check && bun run ./build --minify",
+    "dev": "bun run skills:check && bun run ./build --sourcemap",
+    "dev:watch": "bun run dev --watch",
+    "build": "bun run skills:check && bun run ./build --minify",
     "headless": "bun run headless/index.ts",
     "build:headless": "bun run skills:check && bun build headless/index.ts --target bun --outfile dist/headless/blockbench-mcp-headless.js",
     "docs:build": "bun run ./build/docs.ts",
     "docs:serve": "bun run docs/index.html",
-    "docs": "bun run prompts:build && bun run docs:build && bun run docs:serve",
+    "docs": "bun run docs:build && bun run docs:serve",
     "inspect": "bunx @modelcontextprotocol/inspector"
   },
   "dependencies": {
-    "zod": "^3.25.76",
+    "zod": "^4.6.7",
     "bun": "^1.3.8",
     "@modelcontextprotocol/server": "^2.4.0",
     "@modelcontextprotocol/client": "^2.4.0",
-    "@modelcontextprotocol/core": "^2.4.0",
-    "zod-to-json-schema": "^3.25.1"
+    "@modelcontextprotocol/core": "^2.4.0"
   },
   "devDependencies": {
     "@types/bun": "^1.3.8",

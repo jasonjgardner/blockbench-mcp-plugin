@@ -242,7 +242,11 @@ export default function createNetServer (
     registerResourcesOnServer(server)
     registerPromptsOnServer(server)
     return server
-  }, { legacy: 'reject', keepAliveMs: keepAliveConfig.sseHeartbeatIntervalMs })
+  }, {
+    legacy: 'reject',
+    keepAliveMs: keepAliveConfig.sseHeartbeatIntervalMs,
+    maxRequestBodySize: MAX_BODY_BYTES
+  })
   const removeRegistryListener = onRegistryChanged(change => {
     if (change === 'tools') modern.notify.toolsChanged()
     else modern.notify.resourcesChanged()
@@ -565,8 +569,9 @@ export default function createNetServer (
         }
 
         try {
-const classificationRequest = webRequest.clone()
-          if (!await isLegacyRequest(classificationRequest)) {
+          // The classifier also reads the body and must use the same limit as both transports.
+          const classificationRequest = webRequest.clone()
+          if (!await isLegacyRequest(classificationRequest, undefined, { maxRequestBodySize: MAX_BODY_BYTES })) {
             refreshToolAvailability()
             const controller = new AbortController()
             const cancel = (): void => controller.abort(new Error('The MCP connection closed.'))
@@ -704,6 +709,7 @@ const classificationRequest = webRequest.clone()
             // `newSession`, created right below, which avoids a shared
             // temporary map key that concurrent initialize requests could clobber.
             const transport = new WebStandardStreamableHTTPServerTransport({
+              maxRequestBodySize: MAX_BODY_BYTES,
               sessionIdGenerator: () => crypto.randomUUID(),
               enableJsonResponse: true,
               onsessioninitialized: (newSessionId: string) => {

@@ -9,7 +9,7 @@ import { openToolTestDialog } from "@/ui/toolTestDialog";
 import { openPromptPreviewDialog } from "@/ui/promptPreviewDialog";
 import { openPromptOverrideDialog, overrideDialogTeardown, PROMPT_OVERRIDE_CHANGED } from "@/ui/promptOverrideDialog";
 import { isShowExperimentalEnabled, panelToolbarSetup, panelToolbarTeardown, refreshPanelToolbar } from "@/ui/panelToolbar";
-import { hasPromptOverride } from "@/lib/promptLoader";
+import { hasPromptOverride } from "@/lib/promptOverrides";
 import { formatArgumentCount } from "@/ui/i18n";
 import panelCSS from "@/ui/panel.css";
 import template from "@/ui/panel.html";

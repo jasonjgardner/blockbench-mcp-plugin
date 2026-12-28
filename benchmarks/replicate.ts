@@ -90,7 +90,7 @@ const inputSchema = z
           .object({
             Input: z
               .object({
-                properties: z.record(propertySchema),
+                properties: z.record(z.string(), propertySchema),
                 required: z.array(z.string()).optional(),
               })
               .passthrough(),

@@ -16,6 +16,7 @@ import {
 } from "@/lib/factories";
 import { createServer, getServer, setServer } from "@/server/server";
 import { createTextureParameters } from "@/server/tools/texture";
+import { registerLegacyPrompts } from "@/server/prompts";
 import { registerModeTools } from "@/server/tools/modes";
 import { installGlobals } from "@/tests/helpers/globals";
 
@@ -106,6 +107,36 @@ test("registry listeners see one complete snapshot per availability change", () 
 });
 
 describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode) => {
+  test.each([false, true])("legacy prompts direct clients to listed skills (Hytale enabled: %p)", async enabled => {
+    const restore = installGlobals({ Plugins: { installed: [{ id: "hytale_plugin", disabled: !enabled }] } });
+    try {
+      registerLegacyPrompts();
+      const client = await connectClient(mode);
+      const { resources } = await client.listResources();
+      const listed = new Set(resources.map(resource => resource.uri));
+      const names = ["blockbench_native_apis", "blockbench_code_eval_safety", "model_creation_strategy"];
+      if (enabled) names.push("hytale_model_creation", "hytale_animation_workflow", "hytale_attachments");
+      const listing = (await client.listPrompts()).prompts;
+      expect(listing.map(prompt => prompt.name).sort()).toEqual(names.sort());
+      for (const prompt of listing) {
+        expect(prompt.description).toStartWith("Deprecated.");
+        const result = await client.getPrompt({ name: prompt.name, arguments: {} });
+        const { content } = result.messages[0];
+        if (content.type !== "text") throw new Error("Expected migration instructions");
+        const uris = content.text.match(/skill:\/\/\S+\/SKILL\.md/g) ?? [];
+        expect(uris.length).toBeGreaterThan(0);
+        for (const uri of uris) expect(listed.has(uri)).toBe(true);
+      }
+
+      const name = "model_creation_strategy";
+      const model = await client.getPrompt({ name, arguments: { format: "bedrock", approach: "import" } });
+      expect(model.messages[0].content).toMatchObject({ text: expect.stringContaining("format: bedrock\napproach: import") });
+      await expect(client.getPrompt({ name, arguments: { format: "unsupported" } })).rejects.toThrow();
+    } finally {
+      restore();
+    }
+  });
+
   test("registers typed prompt arguments and SDK prompt results", async () => {
     const argsSchema = z.object({ name: z.string().describe("Name to greet.") });
     createPrompt("greeting", {
@@ -350,8 +381,35 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
       },
       required: ["name"],
     });
-    expect("shape" in createTextureParameters).toBe(false);
     expect(getAllToolDefinitions().create_texture?.inputSchema.name?.safeParse("mark").success).toBe(true);
+  });
+
+  test("rejects oversized arrays before visiting any items or executing the tool", async () => {
+    const visit = mock(() => true);
+    const item = z.number().refine(visit);
+    const execute = mock(async () => "accepted");
+    createTool("arrays", {
+      description: "Check limits before validation.",
+      parameters: z.object({ vector: z.array(item).length(2), groups: z.record(z.string(), z.array(item)) }),
+      execute,
+    });
+    const client = await connectClient(mode);
+    const call = (vector: number[], groups: Record<string, number[]>) =>
+      client.callTool({ name: "arrays", arguments: { vector, groups } });
+
+    expect((await call([1, 2, 3], {})).isError).toBe(true);
+    expect(visit).not.toHaveBeenCalled();
+
+    const batch = new Array<number>(50_000).fill(1);
+    const oversized = await call([1, 2], { a: batch, b: batch });
+    expect(oversized.isError).toBe(true);
+    expect(oversized.content).toEqual([{ type: "text", text: expect.stringContaining("100,000 total array items") }]);
+    expect(visit).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+
+    expect((await call([1, 2], { a: [3] })).isError).not.toBe(true);
+    expect(visit).toHaveBeenCalledTimes(3);
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 
   test("publishes Copilot-compatible input schemas", async () => {
@@ -370,7 +428,7 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
         settings: heterogeneousTuple,
         empty: emptyTuple,
         rest: restTuple,
-        options: z.record(z.unknown()),
+        options: z.record(z.string(), z.unknown()),
       }),
       execute: async () => "published",
     });
@@ -461,6 +519,7 @@ describe.each<RegistrationMode>(["initial", "session"])("%s registration", (mode
     }).transform(objectTransform);
     const execute = mock(async (args: z.infer<typeof parameters>) => JSON.stringify(args));
     createTool("transform", { description: "Transform input.", parameters, execute });
+    expect(Object.keys(getAllToolDefinitions().transform!.inputSchema)).toEqual(["label", "count"]);
     const client = await connectClient(mode);
     const result = await client.callTool({ name: "transform", arguments: { label: "mark" } });
 

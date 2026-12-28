@@ -5,7 +5,8 @@
 - `server/`: MCP server glue (`server.ts`), `tools/`, `resources.ts`, `prompts.ts`.
 - `ui/`: Panel UI and settings (`index.ts`, `settings.ts`).
 - `lib/`: Shared utilities and factories (`constants.ts`, `factories.ts`, `util.ts`, `zodObjects.ts`).
-- `prompts/` and `macros/`: Prompt templates and helpers.
+- `prompts/` contains archived Markdown. Add new workflows as agent skills in `blockbench-mcp-project`.
+- `macros/` contains build-time helpers for plugin assets.
 - `dist/`: Build output (`mcp.js`, maps, copied assets like `icon.svg`, `about.md`).
 - `docs/`: Auto-generated documentation (`api.json`, `index.html`, `style.css`).
 - `build/`: Build scripts (`index.ts`, `utils.ts`, `plugins.ts`, `docs.ts`, `docs-manifest.ts`).
@@ -73,11 +74,11 @@ Parameter schemas are imported at build time by the doc generator, which runs ou
 
 Documentation is auto-generated from Zod schemas at build time:
 
-- **`build/docs-manifest.ts`**: Imports all `toolDocs` arrays from tool files plus inline prompt/resource specs. This is the single source of truth for what appears in the docs.
-- **`build/docs.ts`**: Reads the manifest, converts Zod schemas to JSON Schema via `zod-to-json-schema`, and outputs `docs/api.json` (machine-readable) and `docs/index.html` (Tailwind-styled page).
+- **`build/docs-manifest.ts`**: Imports all `toolDocs` arrays from tool files plus shared legacy prompt schemas and inline resource specs. This is the single source of truth for what appears in the docs.
+- **`build/docs.ts`**: Reads the manifest, converts Zod schemas to JSON Schema via `z.toJSONSchema()`, and outputs `docs/api.json` (machine-readable) and `docs/index.html` (Tailwind-styled page).
 - **`lib/factories.ts`**: Defines `IToolSpec`, `IPromptSpec`, and `IResourceSpec` interfaces used by both tool files and the manifest.
 
-Prompt and resource specs are defined **inline in the manifest** (not imported from their source files) because `server/prompts.ts` uses Bun macros and `server/resources.ts` accesses Blockbench globals at module level.
+Legacy prompt schemas live in `lib/legacyPrompts.ts` so docs generation can import them without registering prompts. Resource specs stay inline in the manifest because `server/resources.ts` accesses Blockbench globals at module level.
 
 ## Coding Style & Naming Conventions
 - Language: TypeScript (strict), ESNext modules, CJS output for the plugin.
