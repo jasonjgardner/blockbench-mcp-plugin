@@ -91,9 +91,11 @@ save a file to disk. The existing `projects://{id}` resources remain metadata
 for open projects. Reference model URIs use the valid `reference-models://`
 scheme; underscores are not permitted in URI schemes.
 
-Project inspection/creation and export results include a `resource_link` to the
-live project file. Export defaults preserve the JSON `content` payload. Request
-an embedded file when you want a typed snapshot instead:
+Project inspection/creation results include a `resource_link` to the
+live project file. `export_model` reports only the outcome (codec, file name,
+size, saved path) unless you ask for the file: set `max_content_length` to get
+it as JSON `content`, or request an embedded file for a typed snapshot. Both
+also include the project link:
 
 ```json
 {
