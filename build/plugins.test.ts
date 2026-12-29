@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { desktopBundle } from "./plugins";
+import { zodRuntimeProblem } from "./zod-runtime";
 
 test("desktop bundle excludes archived prompts and shares one Zod 4 runtime with the SDK", async () => {
   const build = await Bun.build({
@@ -17,8 +18,7 @@ test("desktop bundle excludes archived prompts and shares one Zod 4 runtime with
   expect(inputs.some(path => path.endsWith("/server/dist/stdio.mjs"))).toBe(false);
   expect(inputs.filter(path => /(?:^|\/)prompts\/.*\.(?:md|json)$/.test(path))).toEqual([]);
 
-  // Bun can elide re-export entry points. Count the schema implementation.
-  expect(inputs.filter(path => path.endsWith("/zod/v4/core/schemas.js"))).toHaveLength(1);
+  expect(zodRuntimeProblem(inputs)).toBeNull();
   const locales = inputs.filter(path => path.includes("/zod/v4/locales/") && !path.endsWith("/index.js"));
   expect(locales.map(path => path.split("/").at(-1))).toEqual(["en.js"]);
   expect(inputs.filter(path => path.includes("/zod/v3/") || path.includes("/zod-to-json-schema/"))).toEqual([]);
