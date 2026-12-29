@@ -307,11 +307,14 @@ export function refreshToolAvailability(): void {
  * Turns tools on or off for every project, on the user's behalf. The choice is
  * saved, connected clients see their tool list change, and the UI re-reads it.
  * Turning a tool on does not override its native Blockbench condition.
+ *
+ * @returns Whether the choice was saved. If not, it still applies until Blockbench restarts.
  */
-export function setToolsTurnedOn(names: readonly string[], on: boolean): void {
-  saveToolToggles(names, on);
+export function setToolsTurnedOn(names: readonly string[], on: boolean): boolean {
+  const saved = saveToolToggles(names, on);
   refreshToolAvailability();
   notifyPanel();
+  return saved;
 }
 
 function registerToolOnServer(server: McpServer, name: string, definition: IToolDefinition): void {

@@ -133,6 +133,9 @@ const en: Record<string, string> = {
   "mcp.tool_manager.intro": "Tools you turn off are hidden from MCP clients in every project. Tools left on still appear only when they fit the open project.",
   "mcp.tool_manager.all_on": "Turn all on",
   "mcp.tool_manager.all_off": "Turn all off",
+  "mcp.tool_manager.shown_on": "Turn shown on",
+  "mcp.tool_manager.shown_off": "Turn shown off",
+  "mcp.tool_manager.save_failed": "Could not save. This choice lasts until Blockbench restarts.",
   "mcp.tool_manager.count": "%0 of %1 tools on",
 };
 
@@ -242,6 +245,9 @@ const de: Record<string, string> = {
   "mcp.tool_manager.intro": "Ausgeschaltete Werkzeuge sind in jedem Projekt vor MCP-Clients verborgen. Eingeschaltete erscheinen weiterhin nur, wenn sie zum geöffneten Projekt passen.",
   "mcp.tool_manager.all_on": "Alle einschalten",
   "mcp.tool_manager.all_off": "Alle ausschalten",
+  "mcp.tool_manager.shown_on": "Angezeigte einschalten",
+  "mcp.tool_manager.shown_off": "Angezeigte ausschalten",
+  "mcp.tool_manager.save_failed": "Speichern fehlgeschlagen. Diese Auswahl gilt nur bis zum Neustart von Blockbench.",
   "mcp.tool_manager.count": "%0 von %1 Werkzeugen eingeschaltet",
 };
 
@@ -351,6 +357,9 @@ const ja: Record<string, string> = {
   "mcp.tool_manager.intro": "オフにしたツールは、すべてのプロジェクトでMCPクライアントから隠されます。オンのツールも、開いているプロジェクトに適合する場合のみ表示されます。",
   "mcp.tool_manager.all_on": "すべてオン",
   "mcp.tool_manager.all_off": "すべてオフ",
+  "mcp.tool_manager.shown_on": "表示中をオン",
+  "mcp.tool_manager.shown_off": "表示中をオフ",
+  "mcp.tool_manager.save_failed": "保存できませんでした。この設定はBlockbenchを再起動するまで有効です。",
   "mcp.tool_manager.count": "%1個中%0個のツールがオン",
 };
 
@@ -460,6 +469,9 @@ const zh: Record<string, string> = {
   "mcp.tool_manager.intro": "关闭的工具在所有项目中都对 MCP 客户端隐藏。开启的工具仍只在适用于当前项目时显示。",
   "mcp.tool_manager.all_on": "全部开启",
   "mcp.tool_manager.all_off": "全部关闭",
+  "mcp.tool_manager.shown_on": "开启显示的工具",
+  "mcp.tool_manager.shown_off": "关闭显示的工具",
+  "mcp.tool_manager.save_failed": "无法保存。此选择仅在 Blockbench 重启前有效。",
   "mcp.tool_manager.count": "已开启 %0/%1 个工具",
 };
 

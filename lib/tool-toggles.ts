@@ -30,8 +30,12 @@ export function isToolTurnedOff(name: string): boolean {
   return turnedOff.has(name);
 }
 
-/** Records and saves the user's choice for several tools at once. */
-export function saveToolToggles(names: readonly string[], on: boolean): void {
+/**
+ * Records and saves the user's choice for several tools at once.
+ *
+ * @returns Whether the choice was saved. If not, it still applies until Blockbench restarts.
+ */
+export function saveToolToggles(names: readonly string[], on: boolean): boolean {
   names.forEach(name => {
     if (on) turnedOff.delete(name);
     else turnedOff.add(name);
@@ -39,8 +43,10 @@ export function saveToolToggles(names: readonly string[], on: boolean): void {
   try {
     if (turnedOff.size) localStorage.setItem(STORAGE_KEY, JSON.stringify([...turnedOff].sort()));
     else localStorage.removeItem(STORAGE_KEY);
+    return true;
   } catch (error) {
     console.warn("[MCP] Could not save which tools are turned off", error);
+    return false;
   }
 }
 

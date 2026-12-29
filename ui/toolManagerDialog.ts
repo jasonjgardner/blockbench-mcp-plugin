@@ -45,12 +45,12 @@ const template = /* html */ `
     <div class="mcp-tool-manager__bar">
       <input type="search" class="dark_bordered" v-model="search"
         :placeholder="tl('mcp.filter.tools_placeholder')" :aria-label="tl('mcp.filter.tools_placeholder')">
-      <button type="button" :disabled="!groups.length" @click="setAll(true)">{{tl('mcp.tool_manager.all_on')}}</button>
-      <button type="button" :disabled="!groups.length" @click="setAll(false)">{{tl('mcp.tool_manager.all_off')}}</button>
+      <button type="button" :disabled="!groups.length" @click="setAll(true)">{{tl(searching ? 'mcp.tool_manager.shown_on' : 'mcp.tool_manager.all_on')}}</button>
+      <button type="button" :disabled="!groups.length" @click="setAll(false)">{{tl(searching ? 'mcp.tool_manager.shown_off' : 'mcp.tool_manager.all_off')}}</button>
     </div>
     <p class="mcp-tool-manager__count" role="status">{{tl('mcp.tool_manager.count', [onCount, tools.length])}}</p>
     <div class="mcp-tool-manager__groups">
-      <details v-for="group in groups" :key="group.category" :open="Boolean(search.trim())">
+      <details v-for="group in groups" :key="group.category" :open="searching">
         <summary>
           <input type="checkbox" :checked="group.on === group.tools.length"
             :indeterminate.prop="group.on > 0 && group.on < group.tools.length"
@@ -106,6 +106,10 @@ export function openToolManagerDialog(): void {
         stopListening = () => document.removeEventListener(TOOL_REGISTRY_CHANGED, refresh);
       },
       computed: {
+        searching(): boolean {
+          // @ts-ignore - Vue component context
+          return Boolean(this.search.trim());
+        },
         groups(): IToolGroup[] {
           // @ts-ignore - Vue component context
           return groupTools(this.tools, this.search);
@@ -120,13 +124,16 @@ export function openToolManagerDialog(): void {
           return tl(key, variables);
         },
         setTools(list: IMCPTool[], on: boolean): void {
-          setToolsTurnedOn(list.map(tool => tool.name), on);
+          if (!setToolsTurnedOn(list.map(tool => tool.name), on)) {
+            Blockbench.showQuickMessage(tl("mcp.tool_manager.save_failed"), 4000);
+          }
         },
         /** Applies to the tools the search currently shows. */
         setAll(on: boolean): void {
           // @ts-ignore - Vue component context
           const shown: IToolGroup[] = this.groups;
-          setToolsTurnedOn(shown.flatMap(group => group.tools.map(tool => tool.name)), on);
+          // @ts-ignore - Vue component context
+          this.setTools(shown.flatMap(group => group.tools), on);
         },
       },
       template,

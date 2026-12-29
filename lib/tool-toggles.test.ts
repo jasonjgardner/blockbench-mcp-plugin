@@ -10,12 +10,16 @@ import { groupTools } from "@/ui/toolManagerDialog";
 const KEY = "bbmcp_disabled_tools";
 const NAMES = ["toggle_a", "toggle_b", "toggle_c"];
 const storage = new Map<string, string>();
+let storageFull = false;
 
 useGlobals(() => ({
   Condition: (condition: () => boolean) => condition(),
   localStorage: {
     getItem: (key: string) => storage.get(key) ?? null,
-    setItem: (key: string, text: string) => storage.set(key, text),
+    setItem: (key: string, text: string) => {
+      if (storageFull) throw new Error("QuotaExceededError");
+      storage.set(key, text);
+    },
     removeItem: (key: string) => storage.delete(key),
   },
 }));
@@ -32,6 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  storageFull = false;
   clearToolToggles();
   NAMES.forEach(removeTool);
   storage.clear();
@@ -80,6 +85,15 @@ test("turning a tool on does not override its Blockbench condition", () => {
   setToolsTurnedOn(["toggle_c"], false);
   setToolsTurnedOn(["toggle_c"], true);
   expect(tools.toggle_c).toMatchObject({ turnedOff: false, enabled: false });
+});
+
+test("a choice that cannot be saved is reported and still applies for the session", () => {
+  storageFull = true;
+  expect(setToolsTurnedOn(["toggle_a"], false)).toBe(false);
+  expect(tools.toggle_a).toMatchObject({ turnedOff: true, enabled: false });
+  storageFull = false;
+  expect(setToolsTurnedOn(["toggle_b"], false)).toBe(true);
+  expect(storage.get(KEY)).toBe('["toggle_a","toggle_b"]');
 });
 
 test("malformed storage leaves every tool on", () => {
