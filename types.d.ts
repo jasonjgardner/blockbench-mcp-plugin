@@ -7,6 +7,10 @@ export interface IMCPTool {
   description: string;
   enabled: boolean;
   status: StatusType;
+  /** Heading the tool is listed under when the user turns tools on or off. */
+  category: string;
+  /** The user turned the tool off in the plugin settings, whatever the editor state. */
+  turnedOff: boolean;
   /** Owning plugin id for tools contributed by another Blockbench plugin; absent for built-in tools. */
   plugin?: string;
 }

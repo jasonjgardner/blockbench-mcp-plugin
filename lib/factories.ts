@@ -6,6 +6,7 @@ import type { McpServer, RegisteredTool, CallToolResult, GetPromptResult } from 
 import type { ToolCondition } from "@/server/tool-conditions";
 import { withResourceErrors } from "@/lib/resourceErrors";
 import { resolveAgentName, trackToolWrites } from "@/lib/ai-disclosure";
+import { isToolTurnedOff, saveToolToggles } from "@/lib/tool-toggles";
 import { publishedInputSchema, standardSchema } from "@/lib/standard-schema";
 
 /**
@@ -129,8 +130,29 @@ export const TOOL_REGISTRY_CHANGED = "mcp:tool-registry-changed";
 
 function notifyToolRegistryChanged(): void {
   notifyRegistryChanged("tools");
+  notifyPanel();
+}
+
+function notifyPanel(): void {
   if (typeof document === "undefined") return;
   document.dispatchEvent(new CustomEvent(TOOL_REGISTRY_CHANGED));
+}
+
+/** Category given to tools created while {@link withToolCategory} runs. */
+let registeringCategory: string | undefined;
+
+/**
+ * Runs a module's registration function and files every tool it creates under
+ * `category`, so modules need no per-tool category list.
+ */
+export function withToolCategory(category: string, register: () => void): void {
+  const previous = registeringCategory;
+  registeringCategory = category;
+  try {
+    register();
+  } finally {
+    registeringCategory = previous;
+  }
 }
 
 /** Read the input fields even when a plugin supplies a separate Zod 4 instance. */
@@ -180,6 +202,9 @@ export function createTool<T extends z.ZodType<Record<string, unknown>>>(
     condition: tool.condition,
     plugin: tool.plugin,
     execute: async (args, context) => {
+      if (isToolTurnedOff(name)) {
+        throw new Error(`Tool "${name}" was turned off by the user in the Blockbench MCP settings. Do not retry it.`);
+      }
       if (!isToolAvailable(name)) {
         throw new Error(`Tool "${name}" is unavailable in the current Blockbench project, format, mode, or selection. Refresh tools/list before retrying.`);
       }
@@ -201,6 +226,8 @@ export function createTool<T extends z.ZodType<Record<string, unknown>>>(
     description: toolDef.title,
     enabled: isToolAvailable(name),
     status,
+    category: tool.plugin ?? registeringCategory ?? "Other",
+    turnedOff: isToolTurnedOff(name),
     plugin: tool.plugin,
   };
   registerToolOnAllServers(name, toolDef);
@@ -234,13 +261,13 @@ function installSchemaPublishingHandler(server: McpServer): void {
 }
 
 /**
- * Resolve the configured preference and native Blockbench condition against the
+ * Resolve the configured preference, the user's choice and the native Blockbench condition against the
  * current editor state. A failing condition is unavailable during transient
  * project teardown; no tool implementation runs merely to discover availability.
  */
 export function isToolAvailable(name: string): boolean {
   const definition = toolDefinitions[name];
-  if (!definition?.configuredEnabled) return false;
+  if (!definition?.configuredEnabled || isToolTurnedOff(name)) return false;
   if (definition.condition === undefined) return true;
   try {
     return Condition(definition.condition);
@@ -259,7 +286,10 @@ export function refreshToolAvailability(): void {
   Object.keys(toolDefinitions).forEach(name => {
     const enabled = isToolAvailable(name);
     if (tools[name] && tools[name].enabled !== enabled) changed = true;
-    if (tools[name]) tools[name].enabled = enabled;
+    if (tools[name]) {
+      tools[name].enabled = enabled;
+      tools[name].turnedOff = isToolTurnedOff(name);
+    }
     serverTools.forEach(registrations => {
       const registration = registrations.get(name);
       if (!registration || registration.enabled === enabled) return;
@@ -271,6 +301,20 @@ export function refreshToolAvailability(): void {
     });
   });
   if (changed) notifyRegistryChanged("tools");
+}
+
+/**
+ * Turns tools on or off for every project, on the user's behalf. The choice is
+ * saved, connected clients see their tool list change, and the UI re-reads it.
+ * Turning a tool on does not override its native Blockbench condition.
+ *
+ * @returns Whether the choice was saved. If not, it still applies until Blockbench restarts.
+ */
+export function setToolsTurnedOn(names: readonly string[], on: boolean): boolean {
+  const saved = saveToolToggles(names, on);
+  refreshToolAvailability();
+  notifyPanel();
+  return saved;
 }
 
 function registerToolOnServer(server: McpServer, name: string, definition: IToolDefinition): void {

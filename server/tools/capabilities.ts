@@ -242,6 +242,7 @@ function summarizeRegisteredFormats(formats: Record<string, ModelFormat>): IRegi
 /** Lists every registered MCP tool by name with detached status and enabled state. */
 function summarizeTools(): IToolRegistrationSummary[] {
   return Object.values(tools)
+    .filter(tool => !tool.turnedOff)
     .toSorted((first, second) => first.name.localeCompare(second.name))
     .map(({ name, status, enabled }) => ({ name, status, enabled }));
 }
