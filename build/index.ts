@@ -5,6 +5,7 @@ import { log, c, isCleanMode, isProduction, isWatchMode } from "./utils";
 import { desktopBundle } from "./plugins";
 import { version } from "../package.json";
 import { sourceBuildId } from "./release-evidence";
+import { zodRuntimeProblem } from "./zod-runtime";
 
 const OUTPUT_DIR = "./dist";
 // Normalized output dir name for path comparison (strips "./" prefix)
@@ -67,6 +68,7 @@ async function buildPlugin(): Promise<boolean> {
       "v8",
     ],
     minify: isProduction,
+    metafile: true,
     // Compile-time constants for dead code elimination
     define: {
       ...desktopBundle.define,
@@ -84,6 +86,13 @@ async function buildPlugin(): Promise<boolean> {
     for (const message of result.logs) {
       log.error(String(message));
     }
+    return false;
+  }
+
+  const zodProblem = zodRuntimeProblem(Object.keys(result.metafile!.inputs));
+  if (zodProblem) {
+    log.header(`${c.red}[Build] Failed${c.reset}`);
+    log.error(zodProblem);
     return false;
   }
 
