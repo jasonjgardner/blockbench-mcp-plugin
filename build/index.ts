@@ -93,6 +93,9 @@ async function buildPlugin(): Promise<boolean> {
   if (zodProblem) {
     log.header(`${c.red}[Build] Failed${c.reset}`);
     log.error(zodProblem);
+    // Bun has already written the rejected bundle, so do not leave it in dist.
+    await rm(join(OUTPUT_DIR, "index.js"), { force: true });
+    await rm(join(OUTPUT_DIR, "index.js.map"), { force: true });
     return false;
   }
 
