@@ -177,8 +177,11 @@ function watchFiles() {
         log.header(`${c.yellow}[Build] Rebuild${c.reset}`);
         log.step(`File changed: ${c.cyan}${filename}${c.reset}`);
         await cleanOutputDir();
-        await buildPlugin();
-        log.success("Rebuild complete");
+        if (await buildPlugin()) {
+          log.success("Rebuild complete");
+        } else {
+          log.error("Rebuild failed");
+        }
       } while (pendingRebuild);
     })();
 
