@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createTool, type IToolSpec } from "@/lib/factories";
 import { captureScreenshot } from "@/lib/util";
 import { STATUS_EXPERIMENTAL } from "@/lib/constants";
-import { displaySlotEnum, vec3 } from "@/lib/zodObjects";
+import { displaySlotEnum, screenshotSchema, vec3 } from "@/lib/zodObjects";
 
 // ============================================================================
 // Display Settings Tool Parameter Schemas
@@ -52,6 +52,7 @@ export const enterDisplayModeParameters = z.object({
     .describe(
       "Optional reference model to load for a fit check (e.g. 'player', 'zombie', 'armor_stand', 'baby_zombie', 'block'). Validated against the live reference model list; an unknown value returns the available names."
     ),
+  screenshot: screenshotSchema,
 });
 
 // ============================================================================
@@ -87,7 +88,7 @@ export const displayToolDocs: IToolSpec[] = [
     name: "enter_display_mode",
     condition: { project: true, features: ["display_mode"] },
     description:
-      "Switches Blockbench into Display mode, activates the given slot and optionally loads a reference model (player, zombie, armor stand, …), then returns a screenshot. Pair with set_camera_angle / capture_screenshot for multi-angle fit checks of cosmetics and handheld items. Requires a format that supports display mode.",
+      "Switches Blockbench into Display mode, activates the given slot and optionally loads a reference model (player, zombie, armor stand, …). Pair with set_camera_angle / capture_screenshot for multi-angle fit checks of cosmetics and handheld items. Requires a format that supports display mode.",
     annotations: {
       title: "Enter Display Mode",
       destructiveHint: true,
@@ -268,9 +269,7 @@ export function registerDisplayTools() {
               note: displaySlot
                 ? undefined
                 : "Slot is not set; it exports at the default identity transform.",
-            },
-            null,
-            2
+            }
           );
         }
 
@@ -284,9 +283,7 @@ export function registerDisplayTools() {
             format_supports_display: Boolean(Format?.display_mode),
             populated_count: slots.length,
             slots,
-          },
-          null,
-          2
+          }
         );
       },
     },
@@ -351,9 +348,7 @@ export function registerDisplayTools() {
             transform,
             // bedrock_block slots export to Bedrock's item_display_transforms, which the Java limits do not govern.
             warnings: Format?.id === "bedrock_block" ? [] : javaDisplayWarnings(slot, transform),
-          },
-          null,
-          2
+          }
         );
       },
     },
@@ -364,7 +359,7 @@ export function registerDisplayTools() {
     displayToolDocs[2].name,
     {
       ...displayToolDocs[2],
-      async execute({ slot, reference }) {
+      async execute({ slot, reference, screenshot }) {
         if (!Project) {
           throw new Error(
             "No project is open. Create or open a project before entering display mode."
@@ -424,7 +419,8 @@ export function registerDisplayTools() {
           notes.push(`Loaded reference model "${reference}".`);
         }
 
-        // 4. Return a screenshot of the display preview alongside the notes.
+        // 4. Return the notes, with a screenshot of the display preview on request.
+        if (!screenshot) return notes.join(" ");
         const shot = captureScreenshot();
         return {
           content: [

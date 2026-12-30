@@ -501,16 +501,21 @@ test("animation checks can be skipped", async () => {
 
 test("model export compiles the geometry and honours the content budget", async () => {
   const result = await call("geckolib_export_model", { max_content_length: 20 });
-  expect(result).toMatchObject({ mode: "compile", truncated: true, content_omitted: false, wrote_to_path: null });
+  expect(result).toMatchObject({ mode: "compile", truncated: true, wrote_to_path: null });
   expect((result.content as string).length).toBe(20);
   expect(result.byte_length).toBeGreaterThan(20);
 
-  const omitted = await call("geckolib_export_model", { max_content_length: 0 });
-  expect(omitted).toMatchObject({ content: null, content_omitted: true, truncated: false });
+  const outcome = await call("geckolib_export_model");
+  expect(outcome).toEqual({
+    mode: "compile", byte_length: result.byte_length, wrote_to_path: null, hint: expect.stringContaining("nothing was saved"),
+  });
 });
 
+/** Requests the exported file, which export tools leave out by default. */
+const READ = { max_content_length: 100_000 };
+
 test("animation export goes through the patched buildFile and names what it exported", async () => {
-  const result = await call("geckolib_export_animations", {});
+  const result = await call("geckolib_export_animations", READ);
   expect(result).toMatchObject({
     mode: "compile",
     compiled_via: "animator_build_file",
@@ -525,7 +530,7 @@ test("animation export goes through the patched buildFile and names what it expo
 
 test("a host without the buildFile shim exports through the codec and says what is missing", async () => {
   Object.assign(globalThis, { Animator: { preview: () => undefined } });
-  const result = await call("geckolib_export_animations", {});
+  const result = await call("geckolib_export_animations", READ);
   expect(result.compiled_via).toBe("animation_codec");
   expect(result.note).toContain("geckolib_format_version");
   expect(JSON.parse(result.content as string).geckolib_format_version).toBeUndefined();
@@ -546,16 +551,16 @@ test("dialog mode hands off to the plugin's own export action", async () => {
 test("geometry and animation exports use Blockbench's autoStringify formatting; display keeps the plugin's two-space JSON", async () => {
   // Stand-in for compileJSON with tab indentation and a final newline, as Blockbench's defaults write.
   Object.assign(globalThis, { autoStringify: (value: unknown) => `${JSON.stringify(value, null, "\t")}\n` });
-  const model = await call("geckolib_export_model");
+  const model = await call("geckolib_export_model", READ);
   expect(model.content).toBe(`${JSON.stringify({ "minecraft:geometry": [{ bones: [{ name: "body" }] }] }, null, "\t")}\n`);
-  const animations = await call("geckolib_export_animations");
+  const animations = await call("geckolib_export_animations", READ);
   expect(animations.content).toBe(`${JSON.stringify({ ...compiledAnimations, geckolib_format_version: 2 }, null, "\t")}\n`);
-  const display = await call("geckolib_export_display");
+  const display = await call("geckolib_export_display", READ);
   expect(display.content).toBe(JSON.stringify({ parent: "builtin/entity", texture_size: [64, 64] }, null, 2));
 });
 
 test("display settings compile the Java model envelope, flagging a model type that ships none", async () => {
-  const result = await call("geckolib_export_display", {});
+  const result = await call("geckolib_export_display", READ);
   expect(result.model_type).toBe("Entity");
   expect(result.note).toContain("Item and Block models");
   expect(JSON.parse(result.content as string)).toEqual({ parent: "builtin/entity", texture_size: [64, 64] });
@@ -564,16 +569,16 @@ test("display settings compile the Java model envelope, flagging a model type th
 });
 
 test("the display parent can be chosen or omitted, and a valid one carries no warning", async () => {
-  const handheld = await call("geckolib_export_display", { parent: "minecraft:item/handheld" });
+  const handheld = await call("geckolib_export_display", { ...READ, parent: "minecraft:item/handheld" });
   expect(JSON.parse(handheld.content as string).parent).toBe("minecraft:item/handheld");
   expect(handheld.warnings).toBeUndefined();
 
-  const none = await call("geckolib_export_display", { parent: "" });
+  const none = await call("geckolib_export_display", { ...READ, parent: "" });
   expect(JSON.parse(none.content as string)).toEqual({ texture_size: [64, 64] });
 
   // @ts-ignore - the host project double stands in for the Blockbench global
   Project.parent = "minecraft:builtin/entity";
-  const projectParent = await call("geckolib_export_display", {});
+  const projectParent = await call("geckolib_export_display", READ);
   expect(projectParent.warnings).toHaveLength(1);
 
   await expect(tools.call("geckolib_export_display", { parent: "Not A Model" })).rejects.toThrow();
@@ -585,7 +590,7 @@ test("the display parent can be chosen or omitted, and a valid one carries no wa
 test("an Item model's display export carries no caveat", async () => {
   // @ts-ignore - the host project double stands in for the Blockbench global
   Project.geckolib_model_type = "Item";
-  const result = await call("geckolib_export_display", {});
+  const result = await call("geckolib_export_display", READ);
   expect(result).toMatchObject({ model_type: "Item" });
   expect(result.note).toBeUndefined();
 });

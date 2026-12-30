@@ -223,7 +223,7 @@ const LAYER_ACTIONS: Record<LayerAction, LayerActionSpec> = {
         selected_layer: texture.selected_layer?.uuid ?? null,
         paint_target: active instanceof TextureLayer ? active.uuid : null,
         layers: texture.layers.map((item, index) => describeLayerItem(texture, item, index)),
-      }, null, 2);
+      });
     },
   },
 

@@ -23,6 +23,7 @@ import {
   renderSidesEnum,
   rgbByteTuple,
   rgbaByteTuple,
+  screenshotSchema,
 } from "@/lib/zodObjects";
 import {
   applyTextureToTargets,
@@ -84,6 +85,7 @@ export const createTextureParameters = z
       .optional()
       .default("auto")
       .describe("Render sides for the texture. Auto, front, or double."),
+    screenshot: screenshotSchema.describe("Also return the texture's image. Leave off unless you need to look at it; get_texture returns it later."),
   })
   .refine(params => (params.uv_width === undefined) === (params.uv_height === undefined), {
     message: "Supply both uv_width and uv_height, or omit both.",
@@ -275,7 +277,7 @@ export const textureToolDocs: IToolSpec[] = [
   {
     name: "create_texture",
     condition: { project: true },
-    description: "Creates a new texture with the given name and size.",
+    description: "Creates a new texture with the given name and size, and returns its ID.",
     annotations: {
       title: "Create Texture",
       destructiveHint: true,
@@ -469,7 +471,7 @@ export function registerTextureTools(): void {
   createTool(textureToolDocs[0].name, {
     ...textureToolDocs[0],
     parameters: createTextureParameters,
-    async execute({ name, width, height, uv_width, uv_height, data, pbr_channel, fill_color, group, render_mode, render_sides }) {
+    async execute({ name, width, height, uv_width, uv_height, data, pbr_channel, fill_color, group, render_mode, render_sides, screenshot }) {
       requireTextureProject(false);
       if (uv_width !== undefined && !Format.per_texture_uv_size) {
         throw new Error("The current format uses project-wide UV dimensions. Per-texture uv_width/uv_height would have no effect; edit project UV size through the native project workflow.");
@@ -494,9 +496,10 @@ export function registerTextureTools(): void {
         texture.uv_height = uv_height;
       }
       texture.updateMaterial();
-      const result = imageContent({ url: texture.getDataURL() });
+      const image = screenshot ? imageContent({ url: texture.getDataURL() }) : undefined;
       addCreatedTexture(texture, textureGroup);
-      return result;
+      const text = `Created texture "${texture.name}" (${texture.width}x${texture.height}) with ID ${texture.uuid}`;
+      return image ? { content: [{ type: "text" as const, text }, ...image.content] } : text;
     },
   }, textureToolDocs[0].status);
 
@@ -654,7 +657,7 @@ export function registerTextureTools(): void {
         };
       });
 
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(result);
     },
   }, textureToolDocs[7].status);
 
@@ -695,7 +698,7 @@ export function registerTextureTools(): void {
         texture_set_json: textureSetJson,
       };
 
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(result);
     },
   }, textureToolDocs[8].status);
 

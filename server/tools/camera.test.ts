@@ -142,6 +142,7 @@ test("set_camera_angle on an offscreen view moves only that camera and returns i
   await callJson("create_offscreen_view", { id: "inspect" });
   const start = host.events.length;
   const capture = await callCapture("set_camera_angle", {
+    screenshot: true,
     view: "inspect",
     position: [0, 50, 0],
     target: [0, 0, 0],
@@ -170,9 +171,16 @@ test("set_camera_angle on an offscreen view moves only that camera and returns i
   ]);
 });
 
+test("set_camera_angle returns only the camera state unless a screenshot is requested", async () => {
+  const result = CallToolResultSchema.parse(await tools.call("set_camera_angle", { position: [1, 2, 3], projection: "perspective", max_size: 64 }));
+  expect(result.content.map(item => item.type)).toEqual(["text"]);
+  expect(viewOf(result.structuredContent)).toMatchObject({ id: "main", camera: { position: [1, 2, 3] } });
+});
+
 test("set_camera_angle locks side views only for orthographic projections", async () => {
   await callJson("create_offscreen_view", { id: "inspect" });
   const locked = await callCapture("set_camera_angle", {
+    screenshot: true,
     view: "inspect",
     position: [0, 50, 0],
     projection: "orthographic",
@@ -185,7 +193,7 @@ test("set_camera_angle locks side views only for orthographic projections", asyn
 });
 
 test("set_camera_angle still drives the user's viewport when no view is given", async () => {
-  expect(await callFrame("set_camera_angle", { position: [1, 2, 3], projection: "perspective", fov: 30 })).toBe("main:1");
+  expect(await callFrame("set_camera_angle", { screenshot: true, position: [1, 2, 3], projection: "perspective", fov: 30 })).toBe("main:1");
   expect(host.main.presets).toEqual([{ position: [1, 2, 3], projection: "perspective", fov: 30 }]);
   expect(host.main.camera.position.toArray()).toEqual([1, 2, 3]);
   expect(host.events.slice(1)).toEqual(["angle:main", "gizmos:hidden", "render:main", "gizmos:restored", "render:main"]);
@@ -193,7 +201,7 @@ test("set_camera_angle still drives the user's viewport when no view is given", 
 
 test("capturing after a project switch restores the camera the agent gave an offscreen view", async () => {
   await callJson("create_offscreen_view", { id: "inspect" });
-  await callCapture("set_camera_angle", { view: "inspect", position: [0, 50, 0], target: [0, 0, 0], projection: "orthographic" });
+  await callCapture("set_camera_angle", { screenshot: true, view: "inspect", position: [0, 50, 0], target: [0, 0, 0], projection: "orthographic" });
   // ModelProject#loadEditorState() re-targets every preview, offscreen ones included.
   hostPreview("mcp_offscreen_inspect").loadAnglePreset({ position: [-80, 40, 80], target: [0, 8, 0], projection: "perspective" });
   expect(await callFrame("capture_screenshot", { project: "Model", view: "inspect" })).toBe("mcp_offscreen_inspect:2");
@@ -258,6 +266,7 @@ test("set_camera_angle describes the view it rendered, even if it is deleted whi
       view: "inspect",
       position: [0, 50, 0],
       projection: "perspective",
+      screenshot: true,
       max_size: 64,
     }));
     expect(viewOf(capture.structuredContent)).toMatchObject({ id: "inspect", kind: "offscreen" });

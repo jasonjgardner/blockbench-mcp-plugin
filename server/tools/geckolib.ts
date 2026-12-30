@@ -46,7 +46,7 @@ import {
   type IGeckolibDiagnostic,
 } from "@/lib/geckolib-validate";
 import { findGroupOrThrow } from "@/lib/util";
-import { writeExportFile } from "@/lib/export-file";
+import { deliverExport } from "@/lib/export-delivery";
 import { runUndoableAnimationEdit } from "@/lib/animation-undo";
 import { KEYFRAME_TIME_EPSILON, TRANSFORM_CHANNELS, findAnimationOrSelected, getAnimationClass } from "./animation/shared";
 import {
@@ -246,14 +246,6 @@ function assertEasingApplies(targets: readonly IEasingTarget[], convert: boolean
 // Export delivery
 // ============================================================================
 
-/** How an export tool should deliver its content. */
-interface IExportDelivery {
-  mode: "compile" | "dialog";
-  path?: string;
-  overwrite: boolean;
-  max_content_length: number;
-}
-
 /** A plugin-registered export action, whose `trigger` blockbench-types omits. */
 interface IExportAction {
   trigger: () => boolean | undefined;
@@ -296,38 +288,6 @@ function displayParentWarnings(parent: string): string[] {
   return [
     `The parent "${parent}" does not exist in Minecraft Java 1.21.4 and later: the game reports a missing model and falls back to its missing model, so display contexts this file does not define get no transform. Pass parent (for example "minecraft:item/handheld", or "" for none) when targeting those versions; keep builtin/entity for 1.21.3 and older.`,
   ];
-}
-
-/**
- * Delivers compiled export content: optionally to disk, then back to the client
- * within the requested size budget.
- *
- * @param label - Tool name used in permission prompts and messages.
- * @param delivery - Requested mode, path and content budget.
- * @param build - Compiles and serializes the file text, formatted like the
- *   native export it stands in for; only called in compile mode.
- * @param extra - Additional metadata merged into the result, such as the host
- *   API the content came from.
- */
-function deliverExport(
-  label: string,
-  delivery: IExportDelivery,
-  build: () => string,
-  extra: Record<string, unknown> = {}
-): string {
-  const content = build();
-  const wrote_to_path = delivery.path ? writeExportFile(delivery.path, content, delivery.overwrite, label) : null;
-  const omitted = delivery.max_content_length === 0;
-  const truncated = !omitted && content.length > delivery.max_content_length;
-  return JSON.stringify({
-    ...extra,
-    mode: "compile",
-    byte_length: Buffer.byteLength(content, "utf8"),
-    content_omitted: omitted,
-    truncated,
-    wrote_to_path,
-    content: omitted ? null : truncated ? content.slice(0, delivery.max_content_length) : content,
-  });
 }
 
 /** Resolves requested animations by UUID or name, or every animation. */
@@ -630,14 +590,14 @@ function registerExportTools(): void {
     {
       ...geckolibToolDocs[7],
       parameters: geckolibExportModelParameters,
-      async execute({ mode, path, overwrite, max_content_length }) {
+      async execute({ mode, ...delivery }) {
         assertGeckolibFormat();
         if (mode === "dialog") return triggerPluginExport("export_geckolib_model", "model export");
-        return deliverExport(
-          geckolibToolDocs[7].name,
-          { mode, path, overwrite, max_content_length },
-          () => stringifyLikeBlockbench(compileGeckolibGeometry())
-        );
+        const data = stringifyLikeBlockbench(compileGeckolibGeometry());
+        return JSON.stringify({
+          mode,
+          ...deliverExport({ ...delivery, label: geckolibToolDocs[7].name, data }),
+        });
       },
     },
     geckolibToolDocs[7].status
@@ -648,26 +608,24 @@ function registerExportTools(): void {
     {
       ...geckolibToolDocs[8],
       parameters: geckolibExportAnimationsParameters,
-      async execute({ mode, path, overwrite, max_content_length, animation_ids }) {
+      async execute({ mode, animation_ids, ...delivery }) {
         assertGeckolibFormat();
         if (mode === "dialog") return triggerPluginExport("export_geckolib_animations", "animation export");
         const animations = resolveAnimations(animation_ids);
         if (!animations.length) throw new Error("The project has no animations to export.");
         const compiled = compileGeckolibAnimationFile(animations);
-        return deliverExport(
-          geckolibToolDocs[8].name,
-          { mode, path, overwrite, max_content_length },
-          () => stringifyLikeBlockbench(compiled.content),
-          {
-            compiled_via: compiled.via,
-            animations: animations.map((animation) => animation.name),
-            ...(compiled.via === "animation_codec"
-              ? {
-                note: "This host no longer exposes Animator.buildFile, so the GeckoLib plugin's export patch did not run: the content may lack geckolib_format_version and resolve bezier keyframes differently. Per-keyframe easings are unaffected.",
-              }
-              : {}),
-          }
-        );
+        const data = stringifyLikeBlockbench(compiled.content);
+        return JSON.stringify({
+          mode,
+          compiled_via: compiled.via,
+          animations: animations.map((animation) => animation.name),
+          ...(compiled.via === "animation_codec"
+            ? {
+              note: "This host no longer exposes Animator.buildFile, so the GeckoLib plugin's export patch did not run: the content may lack geckolib_format_version and resolve bezier keyframes differently. Per-keyframe easings are unaffected.",
+            }
+            : {}),
+          ...deliverExport({ ...delivery, label: geckolibToolDocs[8].name, data }),
+        });
       },
     },
     geckolibToolDocs[8].status
@@ -678,7 +636,7 @@ function registerExportTools(): void {
     {
       ...geckolibToolDocs[9],
       parameters: geckolibExportDisplayParameters,
-      async execute({ mode, path, overwrite, max_content_length, parent }) {
+      async execute({ mode, parent, ...delivery }) {
         assertGeckolibFormat();
         const project = requireProject();
         if (mode === "dialog") {
@@ -694,21 +652,19 @@ function registerExportTools(): void {
           modelType === "Block" ||
           Object.keys(project.display_settings ?? {}).length > 0;
         const warnings = displayParentWarnings(resolveDisplayParent(project, parent));
-        return deliverExport(
-          geckolibToolDocs[9].name,
-          { mode, path, overwrite, max_content_length },
-          // The plugin's own display export writes JSON.stringify(settings, null, 2), not autoStringify.
-          () => JSON.stringify(buildGeckolibDisplaySettings(project, parent), null, 2),
-          {
-            model_type: modelType,
-            ...(shipsDisplaySettings
-              ? {}
-              : {
-                note: `The plugin only offers this export for Item and Block models or projects with display transforms; this project is ${modelType ?? "of an unset type"} and has none, so the content is a bare parent model.`,
-              }),
-            ...(warnings.length ? { warnings } : {}),
-          }
-        );
+        // The plugin's own display export writes JSON.stringify(settings, null, 2), not autoStringify.
+        const data = JSON.stringify(buildGeckolibDisplaySettings(project, parent), null, 2);
+        return JSON.stringify({
+          mode,
+          model_type: modelType,
+          ...(shipsDisplaySettings
+            ? {}
+            : {
+              note: `The plugin only offers this export for Item and Block models or projects with display transforms; this project is ${modelType ?? "of an unset type"} and has none, so the content is a bare parent model.`,
+            }),
+          ...(warnings.length ? { warnings } : {}),
+          ...deliverExport({ ...delivery, label: geckolibToolDocs[9].name, data }),
+        });
       },
     },
     geckolibToolDocs[9].status

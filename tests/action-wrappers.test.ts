@@ -365,7 +365,9 @@ describe("targeted UV and native action boundaries", () => {
       return true;
     });
     Object.assign(globalThis, { Dialog: { stack: [existing], open: existing }, BarItems: { native } });
-    await executeTool("trigger_action", { action: "native", confirmEvent: '{"shiftKey":true}' });
+    Object.assign(existing, { id: "preexisting" });
+    expect(await executeTool("trigger_action", { action: "native", confirmEvent: '{"shiftKey":true}' }))
+      .toBe('Triggered action "native". Dialog "preexisting" is open.');
     expect(undo.starts).toBe(1);
     expect(undo.finishes).toBe(1);
     expect(confirms).toBe(0);

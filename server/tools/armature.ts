@@ -503,9 +503,7 @@ export function registerArmatureTools() {
         {
           count: armatures.length,
           armatures,
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[0].status);
@@ -521,10 +519,10 @@ export function registerArmatureTools() {
 
       if (include_bones) {
         const bones = armature.getAllBones().map(serializeArmatureBone);
-        return JSON.stringify({ ...result, bones }, null, 2);
+        return JSON.stringify({ ...result, bones });
       }
 
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(result);
     },
   }, armatureToolDocs[1].status);
 
@@ -567,9 +565,7 @@ export function registerArmatureTools() {
         {
           message: `Created armature "${armature.name}"`,
           armature: serializeArmature(armature),
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[2].status);
@@ -620,9 +616,7 @@ export function registerArmatureTools() {
         {
           message: `Updated armature "${armature.name}"`,
           armature: serializeArmature(armature),
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[4].status);
@@ -647,9 +641,7 @@ export function registerArmatureTools() {
         {
           count: serialized.length,
           bones: serialized,
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[5].status);
@@ -669,13 +661,11 @@ export function registerArmatureTools() {
             ...result,
             vertex_weights_key_format: "<mesh uuid first 6 chars>:<vertex key>; bare <vertex key> entries are legacy and apply to any mesh with that vertex",
             vertex_weights: bone.vertex_weights,
-          },
-          null,
-          2
+          }
         );
       }
 
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(result);
     },
   }, armatureToolDocs[6].status);
 
@@ -731,9 +721,7 @@ export function registerArmatureTools() {
         {
           message: `Created bone "${bone.name}"`,
           bone: serializeArmatureBone(bone),
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[7].status);
@@ -806,9 +794,7 @@ export function registerArmatureTools() {
         {
           message: `Updated bone "${bone.name}"`,
           bone: serializeArmatureBone(bone),
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[9].status);
@@ -837,9 +823,7 @@ export function registerArmatureTools() {
         {
           message: `Updated ${bones.length} bones`,
           bones: bones.map(serializeArmatureBone),
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[10].status);
@@ -884,9 +868,7 @@ export function registerArmatureTools() {
         {
           message: `Selected ${selectedBones.length} bone(s)`,
           bones: selectedBones.map((b) => ({ uuid: b.uuid, name: b.name })),
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[11].status);
@@ -938,9 +920,7 @@ export function registerArmatureTools() {
           mesh: { uuid: mesh.uuid, name: mesh.name },
           armature: { uuid: armature.uuid, name: armature.name },
           weights,
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[12].status);
@@ -984,9 +964,7 @@ export function registerArmatureTools() {
           mesh: { uuid: mesh.uuid, name: mesh.name },
           vertex: vertex_key,
           weight,
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[13].status);
@@ -1031,9 +1009,7 @@ export function registerArmatureTools() {
           bone: { uuid: bone.uuid, name: bone.name },
           mesh: { uuid: mesh.uuid, name: mesh.name },
           weightsSet: count,
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[14].status);
@@ -1077,9 +1053,7 @@ export function registerArmatureTools() {
           bone: { uuid: bone.uuid, name: bone.name },
           mesh: { uuid: mesh.uuid, name: mesh.name },
           weightsCleared: count,
-        },
-        null,
-        2
+        }
       );
     },
   }, armatureToolDocs[15].status);
@@ -1091,7 +1065,7 @@ export function registerArmatureTools() {
     ...armatureToolDocs[16],
     parameters: setIkControllerParameters,
     async execute(input) {
-      return JSON.stringify(applyIkController(input), null, 2);
+      return JSON.stringify(applyIkController(input));
     },
   }, armatureToolDocs[16].status);
 }

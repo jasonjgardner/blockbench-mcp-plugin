@@ -98,7 +98,7 @@ async function textureFixtureScenario(session: LiveSession): Promise<string> {
   await session.call("create_project", { name: "PBR MCP Release Smoke", format: "free" });
   const capabilities = await session.json("get_capabilities");
   session.check(record(record(capabilities.format).features).pbr === true, "test project supports PBR");
-  const image = await session.call("create_texture", { name: names.color, width: 16, height: 16, fill_color: "#808080", layer_name: "Base" });
+  const image = await session.call("create_texture", { name: names.color, width: 16, height: 16, fill_color: "#808080", layer_name: "Base", screenshot: true });
   const imageData = records(image.content).find(item => item.type === "image")?.data;
   session.check(typeof imageData === "string", "texture creation provides PNG fixture data");
   await Array.fromAsync(extraTextures, texture => session.call("create_texture", { ...texture, width: 16, height: 16, layer_name: "Base" }));

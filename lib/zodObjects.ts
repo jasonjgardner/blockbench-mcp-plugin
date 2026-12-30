@@ -113,6 +113,13 @@ export const imageOutputShape = {
     .describe('Encoding of the returned image: "png" (default, lossless), or the smaller "jpeg" (no transparency: transparent pixels become white) or "webp".'),
 };
 
+/**
+ * Opt-in image for tools whose main result is a state change. Off by default,
+ * because every returned image stays in the client's context.
+ */
+export const screenshotSchema = z.boolean().optional().default(false)
+  .describe("Also return an image of the result. Leave off unless you need to look at it.");
+
 /** Agent-chosen identifier for a plugin-owned offscreen view. */
 export const offscreenViewIdSchema = z
   .string()

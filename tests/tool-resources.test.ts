@@ -1,7 +1,12 @@
+import * as fs from "node:fs";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import * as nodePath from "node:path";
+import { join } from "node:path";
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { CallToolResultSchema } from "@modelcontextprotocol/core";
-import { useGlobals } from "@/tests/helpers/globals";
+import { installGlobals, useGlobals } from "@/tests/helpers/globals";
 import { loadToolDefinitions, type IToolFixture } from "@/tests/helpers/tool-fixture";
 
 interface IHostCodec {
@@ -58,8 +63,47 @@ function metadata(result: CallToolResult): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-test("default exports preserve JSON content and add a readable project-file link", async () => {
+test("exports report the outcome without the file unless content is requested", async () => {
   const result = await exportModel();
+  expect(metadata(result)).toEqual({
+    codec: { id: "project", name: codecs.project!.name, extension: "bbmodel" },
+    file_name: "Snow fox",
+    byte_length: 24,
+    wrote_to_path: null,
+    hint: expect.stringContaining("nothing was saved or returned"),
+  });
+  expect(result.content).toHaveLength(1);
+});
+
+test("a default export of a GeckoLib project points to the game file exports", async () => {
+  const restore = installGlobals({ Format: { id: "geckolib_model", codec: { id: "project" } } });
+  try {
+    expect(metadata(await exportModel()).notice).toContain("geckolib_export_model");
+    expect(metadata(await exportModel({ max_content_length: 100 })).notice).toContain("geckolib_export_model");
+    expect(metadata(await exportModel({ codec_id: "project" }))).not.toHaveProperty("notice");
+  } finally {
+    restore();
+  }
+  expect(metadata(await exportModel())).not.toHaveProperty("notice");
+});
+
+test("saving to a path returns where the file went, not its content", async () => {
+  const path = join(await mkdtemp(join(tmpdir(), "export-model-")), "fox.bbmodel");
+  const restore = installGlobals({ requireNativeModule: (name: string) => name === "fs" ? fs : nodePath });
+  try {
+    const result = await exportModel({ path });
+    expect(metadata(result)).toMatchObject({ wrote_to_path: path, byte_length: 24 });
+    expect(Object.keys(metadata(result)).sort()).toEqual(["byte_length", "codec", "file_name", "wrote_to_path"]);
+    expect(result.content).toHaveLength(1);
+    expect(fs.readFileSync(path, "utf8")).toBe('{\n  "name": "Snow fox"\n}');
+  } finally {
+    restore();
+    fs.rmSync(nodePath.dirname(path), { recursive: true });
+  }
+});
+
+test("requested content is returned as JSON with a readable project-file link", async () => {
+  const result = await exportModel({ max_content_length: 1000 });
   expect(metadata(result)).toMatchObject({ content: '{\n  "name": "Snow fox"\n}', encoding: "utf-8", truncated: false });
   expect(result.content.filter(item => item.type === "resource")).toHaveLength(0);
   expect(result.content.find(item => item.type === "resource_link")).toMatchObject({
@@ -104,11 +148,10 @@ test("truncated embedded-mode exports return a marked preview instead of an inco
   expect(result.content.some(item => item.type === "resource")).toBe(false);
 });
 
-test("a zero content limit omits embedded bytes and previews while retaining project access", async () => {
+test("a zero content limit omits embedded bytes and previews", async () => {
   const result = await exportModel({ result_format: "embedded", max_content_length: 0 });
-  expect(metadata(result)).toMatchObject({ content: null, resource_uri: null });
-  expect(result.content.some(item => item.type === "resource")).toBe(false);
-  expect(result.content.some(item => item.type === "resource_link")).toBe(true);
+  expect(metadata(result)).not.toHaveProperty("content");
+  expect(result.content.map(item => item.type)).toEqual(["text"]);
 });
 
 test("native export action conditions prevent compilation and appear in codec discovery", async () => {

@@ -15,7 +15,7 @@ import {
   STATUS_EXPERIMENTAL,
   STATUS_STABLE,
 } from "@/lib/constants";
-import { imageOutputShape, lockedAngleEnum, offscreenViewIdSchema, projectionEnum, vec3, viewRefSchema } from "@/lib/zodObjects";
+import { imageOutputShape, lockedAngleEnum, offscreenViewIdSchema, projectionEnum, screenshotSchema, vec3, viewRefSchema } from "@/lib/zodObjects";
 import { createJsonResult } from "@/lib/tool-results";
 import { applyImageOutput } from "@/lib/image-output";
 import {
@@ -59,6 +59,7 @@ export const setCameraAngleParameters = z.object({
     .describe("Perspective field of view in degrees. Uses the Blockbench setting when omitted."),
   locked_angle: lockedAngleEnum.optional()
     .describe("Lock an orthographic side view (top, bottom, north, south, east, west). Omit to leave the view free."),
+  screenshot: screenshotSchema.describe("Also return the rendered frame. Leave off unless you need to look at it; max_size and format apply to it."),
   ...imageOutputShape,
 }).refine(angle => !(angle.locked_angle && angle.projection === "perspective"), {
   message: 'locked_angle requires projection "orthographic", or "unset" on a view that is already orthographic.',
@@ -123,7 +124,7 @@ const setCameraAngleSpec: IToolSpec = {
   name: "set_camera_angle",
   condition: { project: true, method: () => Boolean(Preview.selected) || getOffscreenViewCount() > 0 },
   description:
-    "Moves a view's camera and returns the resulting frame plus the applied camera state. Defaults to the user's active viewport, which changes what they see and clears any side-view lock they had; target an offscreen view from create_offscreen_view to inspect the model from any angle without moving their camera.",
+    "Moves a view's camera and returns the applied camera state, plus the frame with screenshot: true. Defaults to the user's active viewport, which changes what they see and clears any side-view lock they had; target an offscreen view from create_offscreen_view to inspect the model from any angle without moving their camera.",
   annotations: {
     title: "Set Camera Angle",
     destructiveHint: true,
@@ -205,16 +206,17 @@ export function registerCameraTools() {
 
   createTool(setCameraAngleSpec.name, {
     ...setCameraAngleSpec,
-    async execute({ view, max_size, format, ...angle }: SetCameraAngleArgs): Promise<CallToolResult> {
+    async execute({ view, screenshot, max_size, format, ...angle }: SetCameraAngleArgs): Promise<CallToolResult> {
       const preview = resolveView(view);
       loadViewAngle(preview, angle);
       const frame = imageContent(renderViewToDataUrl(preview), "image/png");
       // Describe after rendering, since orbit controls clamp the distance during render,
       // and before re-encoding, which yields: a view deleted meanwhile would read as a viewport.
       const result = { view: describeView(preview) };
+      if (!screenshot) return createJsonResult(result);
       const image = await applyImageOutput(frame, { max_size, format });
       return {
-        content: [...image.content, { type: "text", text: JSON.stringify(result, null, 2) }],
+        content: [...image.content, { type: "text", text: JSON.stringify(result) }],
         structuredContent: result,
       };
     },

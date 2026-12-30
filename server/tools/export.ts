@@ -4,10 +4,18 @@ import { z } from "zod";
 import { createTool, type IToolSpec } from "@/lib/factories";
 import { STATUS_EXPERIMENTAL, STATUS_STABLE } from "@/lib/constants";
 import { getProjectFileResource } from "@/lib/projectResources";
-import { createEmbeddedExport } from "@/lib/tool-results";
-import { writeExportFile } from "@/lib/export-file";
+import { createEmbeddedExport, createJsonResult } from "@/lib/tool-results";
+import { isGeckolibFormat } from "@/lib/geckolib";
+import { deliverExport, exportDeliveryFields } from "@/lib/export-delivery";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { ToolCondition } from "@/server/tool-conditions";
+
+/** Content limit for an embedded export that names none. */
+const DEFAULT_EMBEDDED_LENGTH = 100_000;
+
+/** GeckoLib's default codec is the .bbmodel project, not the files the game loads. */
+const GECKOLIB_NOTICE =
+  "This is the Blockbench project, not the game files. For those, use geckolib_export_model, geckolib_export_animations and geckolib_export_display.";
 
 /** Options for listing registered codecs without requiring an open project. */
 export const listExportFormatsParameters = z.object({
@@ -34,29 +42,9 @@ export const exportModelParameters = z.object({
     .describe(
       "Codec-specific export options, merged over the codec's configured export options (keys match the native export dialog). glTF ('gltf'): encoding ('ascii' | 'binary'), scale, embed_textures, armature (export groups as skinned bones), animations, and merge_armature (Blockbench 5.2+; default false exports one SkinnedMesh per armature child mesh, true merges each armature's meshes into a single SkinnedMesh)."
     ),
-  path: z
-    .string()
-    .optional()
-    .describe(
-      "Absolute filesystem path to write the compiled model to. Requires user permission (Blockbench v5.0+ prompts for 'fs' access). If omitted, content is returned in the response only. Fails if the file exists unless overwrite is true."
-    ),
-  overwrite: z
-    .boolean()
-    .optional()
-    .default(false)
-    .describe("Replace an existing file at path. Defaults to false so an export never silently replaces another file."),
-  max_content_length: z
-    .number()
-    .int()
-    .min(0)
-    .max(2_000_000)
-    .optional()
-    .default(100_000)
-    .describe(
-      "Maximum characters of text or base64 to return. Use 0 to omit file content. In embedded mode, only complete files within this limit are embedded; larger files return a truncated preview in metadata.content."
-    ),
+  ...exportDeliveryFields,
   result_format: z.enum(["text", "embedded"]).default("text").describe(
-    "text preserves the JSON metadata.content payload. embedded moves a complete file into an MCP resource block with URI and MIME type, sets metadata.content to null, and reports its resource_uri. Both modes include a link to the live .bbmodel project resource."
+    "embedded returns the complete file as an MCP resource block, up to max_content_length (default 100000); larger files return a truncated preview. It costs as much context as text content."
   ),
 });
 
@@ -76,7 +64,7 @@ export const exportToolDocs: IToolSpec[] = [
   {
     name: "export_model",
     description:
-      "Compiles the current project through a codec whose native export action is available. Returns JSON metadata and a live .bbmodel resource link; result_format='embedded' returns complete exports as text/blob resources with URI and MIME type. Optionally writes to a local path (requires Blockbench filesystem permission). Partial codec options merge over the configured defaults; for glTF armatures, options.merge_armature=true merges each armature's meshes into one SkinnedMesh. Use `list_export_formats` to discover codecs.",
+      "Compiles the current project through a codec whose native export action is available. Pass path to save the file (requires Blockbench filesystem permission). Returns only the outcome (codec, file name, size, saved path); requesting the file's content can fill your context. Partial codec options merge over the configured defaults; for glTF armatures, options.merge_armature=true merges each armature's meshes into one SkinnedMesh. Use `list_export_formats` to discover codecs.",
     condition: { project: true },
     annotations: {
       title: "Export Model",
@@ -174,9 +162,7 @@ export function registerExportTools(): void {
           current_format_codec: currentFormatCodecId ?? null,
           count: filtered.length,
           codecs: filtered.sort((a, b) => a.id.localeCompare(b.id)),
-        },
-        null,
-        2
+        }
       );
     },
   }, exportToolDocs[0].status);
@@ -190,6 +176,7 @@ export function registerExportTools(): void {
         );
       }
       const project = Project;
+      const usesGeckolib = isGeckolibFormat();
 
       // @ts-ignore - Codecs is a Blockbench global
       const registry = Codecs as Record<
@@ -262,47 +249,39 @@ export function registerExportTools(): void {
           : null;
 
       const text = binaryBuffer ? null : toTextContent(rawResult);
-      const byteLength = binaryBuffer
-        ? binaryBuffer.byteLength
-        : Buffer.byteLength(text ?? "", "utf8");
-      const encoding: "utf-8" | "base64" = binaryBuffer ? "base64" : "utf-8";
-
-      const wrote_to_path: string | null = path
-        ? writeExportFile(path, binaryBuffer ?? (text ?? ""), overwrite, "export_model")
-        : null;
-
-      const fullContent = binaryBuffer
-        ? binaryBuffer.toString("base64")
-        : (text ?? "");
-      const truncated = fullContent.length > max_content_length;
-      const returnedContent = max_content_length === 0
-        ? null
-        : truncated
-          ? fullContent.slice(0, max_content_length)
-          : fullContent;
-
-      const embedded = result_format === "embedded" && max_content_length > 0 && !truncated
-        ? createEmbeddedExport({
-          projectId: project.uuid,
-          codecId: resolvedId,
-          fileName,
-          extension: codec.extension,
-          content: fullContent,
-          encoding,
-        })
-        : undefined;
-      const metadata = {
+      const contentLimit = max_content_length ?? (result_format === "embedded" ? DEFAULT_EMBEDDED_LENGTH : 0);
+      const outcome = {
         codec: {
           id: resolvedId,
           name: codec.name ?? resolvedId,
           extension: codec.extension ?? null,
         },
         file_name: fileName,
-        byte_length: byteLength,
-        encoding,
-        wrote_to_path,
-        truncated,
-        content: embedded ? null : returnedContent,
+        ...deliverExport({
+          label: "export_model",
+          data: binaryBuffer ?? (text ?? ""),
+          path,
+          overwrite,
+          max_content_length: contentLimit,
+        }),
+        ...(codec_id === undefined && usesGeckolib && { notice: GECKOLIB_NOTICE }),
+      };
+      const { content, encoding, truncated } = outcome;
+      if (content === undefined || encoding === undefined) return createJsonResult(outcome);
+
+      const embedded = result_format === "embedded" && !truncated
+        ? createEmbeddedExport({
+          projectId: project.uuid,
+          codecId: resolvedId,
+          fileName,
+          extension: codec.extension,
+          content,
+          encoding,
+        })
+        : undefined;
+      const metadata = {
+        ...outcome,
+        content: embedded ? null : content,
         resource_uri: embedded?.resource.uri ?? null,
       };
       const projectLink = Project === project
@@ -310,7 +289,7 @@ export function registerExportTools(): void {
         : [];
       return {
         content: [
-          { type: "text", text: JSON.stringify(metadata, null, 2) },
+          { type: "text", text: JSON.stringify(metadata) },
           ...(embedded ? [embedded] : []),
           ...projectLink,
         ],

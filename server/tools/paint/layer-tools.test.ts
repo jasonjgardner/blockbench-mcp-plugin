@@ -245,8 +245,8 @@ describe("texture_layer_management with 5.2 layer groups", () => {
     const result = await call({ action: "list_layers" });
     const text = JSON.stringify(result);
     expect(text).toContain("layer_group");
-    expect(text).toContain(`\\"parent_uuid\\": \\"${fixture.group.uuid}\\"`);
-    expect(text).toContain(`\\"depth\\": 1`);
+    expect(text).toContain(`\\"parent_uuid\\":\\"${fixture.group.uuid}\\"`);
+    expect(text).toContain(`\\"depth\\":1`);
     expect(undo.history).toHaveLength(0);
   });
 
@@ -400,7 +400,7 @@ describe("texture_layer_management on a host without layer groups (Blockbench 5.
 
   test("list_layers reports untyped layers as pixel layers", async () => {
     const text = JSON.stringify(await call({ action: "list_layers" }));
-    expect(text).toContain(`\\"type\\": \\"pixel_layer\\"`);
+    expect(text).toContain(`\\"type\\":\\"pixel_layer\\"`);
     expect(text).not.toContain("layer_group");
   });
 

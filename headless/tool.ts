@@ -67,7 +67,7 @@ function errorMessage(error: unknown): string {
 
 /** Wraps a plain value as JSON text content. */
 export function jsonResult(value: object): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }] };
+  return { content: [{ type: "text", text: JSON.stringify(value) }] };
 }
 
 /**

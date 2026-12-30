@@ -1,7 +1,7 @@
 import type { CallToolResult, EmbeddedResource } from "@modelcontextprotocol/server";
 
 /**
- * Wraps a JSON-serialisable object as both pretty-printed text and
+ * Wraps a JSON-serialisable object as both compact text and
  * `structuredContent`, so clients without structured output support still
  * receive the same data.
  *
@@ -9,7 +9,7 @@ import type { CallToolResult, EmbeddedResource } from "@modelcontextprotocol/ser
  * @returns A tool result carrying the object in both representations.
  */
 export function createJsonResult(result: Record<string, unknown>): CallToolResult & { structuredContent: Record<string, unknown> } {
-  return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
+  return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
 }
 
 /**

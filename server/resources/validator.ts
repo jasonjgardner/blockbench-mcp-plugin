@@ -183,9 +183,7 @@ export function registerValidatorResources() {
                 },
                 errors,
                 warnings,
-              },
-              null,
-              2
+              }
             ),
             mimeType: "application/json",
           },
@@ -228,9 +226,7 @@ export function registerValidatorResources() {
                   checks: Validator.checks.map(serializeCheck),
                   count: Validator.checks.length,
                   allTriggers: Validator.triggers,
-                },
-                null,
-                2
+                }
               ),
               mimeType: "application/json",
             },
@@ -253,9 +249,7 @@ export function registerValidatorResources() {
                 ...serializeCheck(check),
                 errors: check.errors.map((e) => serializeProblem(e, true)),
                 warnings: check.warnings.map((w) => serializeProblem(w, false)),
-              },
-              null,
-              2
+              }
             ),
             mimeType: "application/json",
           },
@@ -314,9 +308,7 @@ export function registerValidatorResources() {
                 warnings,
                 byElementType: byElement,
                 unlinkedWarnings: unlinked,
-              },
-              null,
-              2
+              }
             ),
             mimeType: "application/json",
           },
@@ -375,9 +367,7 @@ export function registerValidatorResources() {
                 errors,
                 byElementType: byElement,
                 unlinkedErrors: unlinked,
-              },
-              null,
-              2
+              }
             ),
             mimeType: "application/json",
           },
